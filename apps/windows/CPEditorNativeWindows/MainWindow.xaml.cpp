@@ -8,6 +8,7 @@
 #include <objbase.h>
 #include <shobjidl.h>
 #include <algorithm>
+#include <chrono>
 #include <sstream>
 #include <utility>
 #if __has_include("MainWindow.g.cpp")
@@ -18,10 +19,15 @@ using namespace winrt;
 using namespace Windows::Foundation;
 using namespace Windows::Storage;
 using namespace Windows::Storage::Pickers;
+using namespace Microsoft::UI::Composition;
+using namespace Microsoft::UI::Composition::SystemBackdrops;
+using namespace Microsoft::UI::Input;
 using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
+using namespace Microsoft::UI::Xaml::Hosting;
 using namespace Microsoft::UI::Xaml::Input;
 using namespace Microsoft::UI::Xaml::Media;
+using namespace Microsoft::UI::Xaml::Media::Animation;
 using cpn::windows::CheckerConfiguration;
 using cpn::windows::CheckerModel;
 using cpn::windows::FileStore;
@@ -60,15 +66,17 @@ MainWindow::MainWindow() {
     InitializeComponent();
     recovery_idle_ = winrt::handle{CreateEventW(nullptr, true, true, nullptr)};
     if (!recovery_idle_) throw_last_error();
-    Title(strings_.get(UiStrings::app_title));
+    auto const app_title = strings_.get(UiStrings::app_title);
+    Title(app_title);
+    TitleBarCaptionText().Text(app_title);
     AppWindow().Resize(Windows::Graphics::SizeInt32{1360, 860});
+    InitializeBackdropAndTitleBar();
 
     CompileBtnLabel().Text(strings_.get(L"CompileBtnText"));
     RunOnlyBtnLabel().Text(strings_.get(L"RunOnlyBtnText"));
     CompileAndRunBtnLabel().Text(strings_.get(L"CompileAndRunBtnText"));
     StopBtnLabel().Text(strings_.get(L"StopBtnText"));
-    CompanionBtnLabel().Text(L"");
-    CompanionBtnLabel().Visibility(Visibility::Collapsed);
+    CompanionPendingBadge().Visibility(Visibility::Collapsed);
     TestCasesHeaderText().Text(strings_.get(L"TestCasesTitle"));
     OutdatedBadgeText().Text(strings_.get(L"OutdatedBadge"));
     CheckerPrefixText().Text(strings_.get(L"CheckerModePrefix"));
@@ -98,13 +106,34 @@ MainWindow::MainWindow() {
     ToolTipService::SetToolTip(InspectorToggleButton(), box_value(strings_.get(L"ToggleInspectorTip")));
     ToolTipService::SetToolTip(AddTestButton(), box_value(strings_.get(L"AddSampleTip")));
     ToolTipService::SetToolTip(MoreSamplesButton(), box_value(strings_.get(L"MoreSamplesTip")));
+    ToolTipService::SetToolTip(ToolchainMissingButton(), box_value(strings_.get(L"ToolchainMissingTip")));
+
+    if (auto split_protected = SplitHandle().try_as<Microsoft::UI::Xaml::IUIElementProtected>()) {
+        split_protected.ProtectedCursor(InputSystemCursor::Create(InputSystemCursorShape::SizeWestEast));
+    }
+
+    toast_timer_ = DispatcherQueue().CreateTimer();
+    toast_timer_.IsRepeating(false);
+    toast_timer_.Interval(std::chrono::milliseconds(1600));
+    const auto weak = get_weak();
+    toast_tick_token_ = toast_timer_.Tick([weak](auto const&, auto const&) {
+        if (auto self = weak.get(); self && !self->shutting_down_) {
+            self->CopyToast().Opacity(0.0);
+            self->CopyToast().Translation({0.0f, 12.0f, 0.0f});
+        }
+    });
+    theme_changed_ = Root().ActualThemeChanged(auto_revoke, [weak](auto const&, auto const&) {
+        if (auto self = weak.get()) self->UpdateTitleBarTheme();
+    });
+    root_size_changed_ = Root().SizeChanged(auto_revoke, [weak](auto const&, auto const&) {
+        if (auto self = weak.get()) self->UpdateTitleBarInsets();
+    });
 
     KeyboardAccelerator settings_acc;
     settings_acc.Key(static_cast<Windows::System::VirtualKey>(188)); // VK_OEM_COMMA
     settings_acc.Modifiers(Windows::System::VirtualKeyModifiers::Control);
     MenuSettingsItem().KeyboardAccelerators().Append(settings_acc);
 
-    const auto weak = get_weak();
     closing_token_ = AppWindow().Closing([weak](auto const& sender, Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args) {
         if (auto self = weak.get()) self->OnClosing(sender, args);
     });
@@ -115,6 +144,12 @@ MainWindow::MainWindow() {
                 if (self->recovery_tick_token_) self->recovery_timer_.Tick(std::exchange(self->recovery_tick_token_, {}));
                 self->recovery_timer_.Stop();
             }
+            if (self->toast_timer_) {
+                if (self->toast_tick_token_) self->toast_timer_.Tick(std::exchange(self->toast_tick_token_, {}));
+                self->toast_timer_.Stop();
+            }
+            self->theme_changed_.revoke();
+            self->root_size_changed_.revoke();
             if (self->closing_token_) {
                 try { self->AppWindow().Closing(std::exchange(self->closing_token_, {})); } catch (...) {}
             }
@@ -373,7 +408,160 @@ std::shared_ptr<MainWindow::Document> MainWindow::CurrentDocument() {
     return {};
 }
 
+void MainWindow::InitializeBackdropAndTitleBar() {
+    try {
+        if (MicaController::IsSupported()) {
+            MicaBackdrop mica;
+            mica.Kind(MicaKind::BaseAlt);
+            SystemBackdrop(mica);
+            has_system_backdrop_ = true;
+        } else if (DesktopAcrylicController::IsSupported()) {
+            SystemBackdrop(DesktopAcrylicBackdrop{});
+            has_system_backdrop_ = true;
+        }
+        if (has_system_backdrop_) {
+            Root().Background(SolidColorBrush{Microsoft::UI::Colors::Transparent()});
+        }
+    } catch (...) {
+        has_system_backdrop_ = false;
+    }
+
+    try {
+        ExtendsContentIntoTitleBar(true);
+        SetTitleBar(AppTitleBarDragArea());
+        if (Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported()) {
+            UpdateTitleBarInsets();
+            UpdateTitleBarTheme();
+        }
+    } catch (...) {}
+}
+
+void MainWindow::UpdateTitleBarTheme() {
+    try {
+        if (!Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported()) return;
+        auto tb = AppWindow().TitleBar();
+        bool const dark = Root().ActualTheme() == ElementTheme::Dark;
+        auto const transparent = Microsoft::UI::Colors::Transparent();
+        Windows::UI::Color fg = dark ? Windows::UI::Color{255, 240, 240, 240} : Windows::UI::Color{255, 25, 25, 25};
+        Windows::UI::Color inactive_fg = dark ? Windows::UI::Color{255, 145, 145, 145} : Windows::UI::Color{255, 120, 120, 120};
+        Windows::UI::Color hover_bg = dark ? Windows::UI::Color{22, 255, 255, 255} : Windows::UI::Color{16, 0, 0, 0};
+        Windows::UI::Color pressed_bg = dark ? Windows::UI::Color{36, 255, 255, 255} : Windows::UI::Color{28, 0, 0, 0};
+        tb.ButtonBackgroundColor(transparent);
+        tb.ButtonInactiveBackgroundColor(transparent);
+        tb.ButtonForegroundColor(fg);
+        tb.ButtonInactiveForegroundColor(inactive_fg);
+        tb.ButtonHoverBackgroundColor(hover_bg);
+        tb.ButtonHoverForegroundColor(fg);
+        tb.ButtonPressedBackgroundColor(pressed_bg);
+        tb.ButtonPressedForegroundColor(fg);
+    } catch (...) {}
+}
+
+void MainWindow::UpdateTitleBarInsets() {
+    try {
+        if (!Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported()) return;
+        auto tb = AppWindow().TitleBar();
+        double scale = 1.0;
+        if (auto xr = Root().XamlRoot()) scale = xr.RasterizationScale();
+        if (scale <= 0.0) scale = 1.0;
+        double const right = static_cast<double>(tb.RightInset()) / scale;
+        if (right > 0.0) TitleBarRightInsetSpacer().Width(right);
+    } catch (...) {}
+}
+
+bool MainWindow::AnimationsEnabled() const {
+    try {
+        Windows::UI::ViewManagement::UISettings settings;
+        return settings.AnimationsEnabled();
+    } catch (...) {
+        return true;
+    }
+}
+
+void MainWindow::AnimateSlideFadeIn(UIElement const& element, float from_x, float from_y, int duration_ms) {
+    if (!element || !AnimationsEnabled()) return;
+    try {
+        ElementCompositionPreview::SetIsTranslationEnabled(element, true);
+        auto visual = ElementCompositionPreview::GetElementVisual(element);
+        auto compositor = visual.Compositor();
+        auto ease = compositor.CreateCubicBezierEasingFunction({0.1f, 0.9f}, {0.2f, 1.0f});
+        auto const dur = std::chrono::milliseconds(duration_ms);
+
+        auto trans = compositor.CreateVector3KeyFrameAnimation();
+        trans.InsertKeyFrame(0.0f, {from_x, from_y, 0.0f});
+        trans.InsertKeyFrame(1.0f, {0.0f, 0.0f, 0.0f}, ease);
+        trans.Duration(dur);
+
+        auto opacity = compositor.CreateScalarKeyFrameAnimation();
+        opacity.InsertKeyFrame(0.0f, 0.0f);
+        opacity.InsertKeyFrame(1.0f, 1.0f, ease);
+        opacity.Duration(dur);
+
+        visual.StartAnimation(L"Translation", trans);
+        visual.StartAnimation(L"Opacity", opacity);
+    } catch (...) {}
+}
+
+void MainWindow::AnimateScalePop(FrameworkElement const& element, float from_scale, int duration_ms) {
+    if (!element || !AnimationsEnabled()) return;
+    try {
+        auto visual = ElementCompositionPreview::GetElementVisual(element);
+        auto compositor = visual.Compositor();
+        double const w = element.ActualWidth();
+        double const h = element.ActualHeight();
+        if (w > 0.0 && h > 0.0) {
+            visual.CenterPoint({static_cast<float>(w * 0.5), static_cast<float>(h * 0.5), 0.0f});
+        }
+        auto ease = compositor.CreateCubicBezierEasingFunction({0.22f, 1.25f}, {0.36f, 1.0f});
+        auto scale = compositor.CreateVector3KeyFrameAnimation();
+        scale.InsertKeyFrame(0.0f, {from_scale, from_scale, 1.0f});
+        scale.InsertKeyFrame(1.0f, {1.0f, 1.0f, 1.0f}, ease);
+        scale.Duration(std::chrono::milliseconds(duration_ms));
+        visual.StartAnimation(L"Scale", scale);
+    } catch (...) {}
+}
+
+void MainWindow::ShowCopyToast(hstring const& message) {
+    if (shutting_down_) return;
+    CopyToastText().Text(message);
+    CopyToast().Opacity(1.0);
+    CopyToast().Translation({0.0f, 0.0f, 0.0f});
+    if (toast_timer_) {
+        toast_timer_.Stop();
+        toast_timer_.Start();
+    }
+}
+
+void MainWindow::AnimateCopyButtonSuccess(Button const& button) {
+    if (!button || shutting_down_) return;
+    auto icon = button.Content().try_as<FontIcon>();
+    if (!icon) return;
+    icon.Glyph(L"\xE73E");
+    try {
+        icon.Foreground(Application::Current().Resources().Lookup(box_value(L"SystemFillColorSuccessBrush")).as<Brush>());
+    } catch (...) {}
+    AnimateScalePop(button, 0.85f, 220);
+    auto holder = std::make_shared<winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer>(DispatcherQueue().CreateTimer());
+    holder->IsRepeating(false);
+    holder->Interval(std::chrono::milliseconds(1100));
+    auto const weak = get_weak();
+    auto const weak_btn = make_weak(button);
+    holder->Tick([weak, weak_btn, holder](auto const&, auto const&) {
+        if (auto self = weak.get(); self && !self->shutting_down_) {
+            if (auto btn = weak_btn.get()) {
+                if (auto ic = btn.Content().try_as<FontIcon>()) {
+                    ic.Glyph(L"\xE8C8");
+                    ic.ClearValue(IconElement::ForegroundProperty());
+                }
+            }
+        }
+        *holder = nullptr;
+    });
+    holder->Start();
+}
+
 void MainWindow::SetViewMode(ViewMode mode) {
+    ViewMode const previous = view_mode_;
     view_mode_ = mode;
     auto const total_width = WorkspaceSplit().ActualWidth();
     if (mode == ViewMode::EditorOnly) {
@@ -402,6 +590,9 @@ void MainWindow::SetViewMode(ViewMode mode) {
     updating_ui_ = true;
     InspectorToggleButton().IsChecked(mode != ViewMode::EditorOnly);
     updating_ui_ = false;
+    if (!initializing_ && previous == ViewMode::EditorOnly && mode != ViewMode::EditorOnly) {
+        AnimateSlideFadeIn(RightPane(), 28.0f, 0.0f, 220);
+    }
 }
 
 void MainWindow::ViewEditorOnly_Click(IInspectable const&, RoutedEventArgs const&) { SetViewMode(ViewMode::EditorOnly); }
@@ -420,6 +611,10 @@ void MainWindow::ToggleCompanionPane_Click(IInspectable const&, RoutedEventArgs 
     TestsPane().Visibility(companion_pane_open_ ? Visibility::Collapsed : Visibility::Visible);
     CompanionPane().Visibility(companion_pane_open_ ? Visibility::Visible : Visibility::Collapsed);
     if (companion_pane_open_ && view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
+    if (!initializing_) {
+        if (companion_pane_open_) AnimateSlideFadeIn(CompanionPane(), 20.0f, 0.0f, 200);
+        else AnimateSlideFadeIn(TestsPane(), -20.0f, 0.0f, 200);
+    }
 }
 
 void MainWindow::SplitHandle_PointerPressed(IInspectable const&, PointerRoutedEventArgs const& args) {
@@ -431,6 +626,7 @@ void MainWindow::SplitHandle_PointerPressed(IInspectable const&, PointerRoutedEv
         SplitLine().Background(Application::Current().Resources().Lookup(box_value(L"AccentFillColorDefaultBrush")).as<Brush>());
         SplitPill().Background(Application::Current().Resources().Lookup(box_value(L"AccentFillColorDefaultBrush")).as<Brush>());
         SplitPill().Opacity(1.0);
+        SplitPill().Scale({1.25f, 1.15f, 1.0f});
         args.Handled(true);
     }
 }
@@ -452,6 +648,7 @@ void MainWindow::SplitHandle_PointerReleased(IInspectable const&, PointerRoutedE
         SplitLine().Background(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
         SplitPill().Background(Application::Current().Resources().Lookup(box_value(L"ControlStrongStrokeColorDefaultBrush")).as<Brush>());
         SplitPill().Opacity(0.0);
+        SplitPill().Scale({1.0f, 0.7f, 1.0f});
         args.Handled(true);
     }
 }
@@ -460,17 +657,20 @@ void MainWindow::SplitHandle_PointerCaptureLost(IInspectable const&, PointerRout
     SplitLine().Background(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
     SplitPill().Background(Application::Current().Resources().Lookup(box_value(L"ControlStrongStrokeColorDefaultBrush")).as<Brush>());
     SplitPill().Opacity(0.0);
+    SplitPill().Scale({1.0f, 0.7f, 1.0f});
 }
 void MainWindow::SplitHandle_PointerEntered(IInspectable const&, PointerRoutedEventArgs const&) {
     if (!split_drag_active_) {
         SplitLine().Background(Application::Current().Resources().Lookup(box_value(L"ControlStrongStrokeColorDefaultBrush")).as<Brush>());
-        SplitPill().Opacity(0.65);
+        SplitPill().Opacity(0.75);
+        SplitPill().Scale({1.0f, 1.0f, 1.0f});
     }
 }
 void MainWindow::SplitHandle_PointerExited(IInspectable const&, PointerRoutedEventArgs const&) {
     if (!split_drag_active_) {
         SplitLine().Background(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
         SplitPill().Opacity(0.0);
+        SplitPill().Scale({1.0f, 0.7f, 1.0f});
     }
 }
 
@@ -519,6 +719,9 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     tab_badge.CornerRadius(CornerRadius{9});
     tab_badge.Padding(Thickness{6, 1, 6, 1});
     tab_badge.Visibility(Visibility::Collapsed);
+    BrushTransition tab_bg_t;
+    tab_bg_t.Duration(std::chrono::milliseconds(200));
+    tab_badge.BackgroundTransition(tab_bg_t);
     TextBlock tab_badge_text;
     tab_badge_text.FontSize(10);
     tab_badge_text.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
@@ -553,33 +756,17 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     document->test_view.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
     document->test_panel.Padding(Thickness{12, 10, 12, 14});
     document->test_panel.Spacing(10);
+    TransitionCollection test_transitions;
+    test_transitions.Append(AddDeleteThemeTransition{});
+    test_transitions.Append(RepositionThemeTransition{});
+    document->test_panel.ChildrenTransitions(test_transitions);
 
-    // Per-document Fluent Compiler Output Card (inside scrollable test_panel)
-    Border c_banner;
-    c_banner.CornerRadius(CornerRadius{8});
-    c_banner.BorderThickness(Thickness{1});
-    c_banner.BorderBrush(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
-    c_banner.Background(Application::Current().Resources().Lookup(box_value(L"CardBackgroundFillColorDefaultBrush")).as<Brush>());
-    c_banner.Visibility(Visibility::Collapsed);
-    Grid c_grid;
-    ColumnDefinition cc0, cc1;
-    cc0.Width(GridLength{8, GridUnitType::Pixel});
-    cc1.Width(GridLength{1, GridUnitType::Star});
-    c_grid.ColumnDefinitions().Append(cc0);
-    c_grid.ColumnDefinitions().Append(cc1);
-    Border c_accent;
-    c_accent.Width(3);
-    c_accent.CornerRadius(CornerRadius{2});
-    c_accent.Margin(Thickness{5, 10, 0, 10});
-    c_accent.HorizontalAlignment(HorizontalAlignment::Left);
-    Grid::SetColumn(c_accent, 0);
-    c_grid.Children().Append(c_accent);
-    StackPanel c_body;
-    c_body.Padding(Thickness{10, 10, 12, 10});
-    c_body.Spacing(6);
-    Grid::SetColumn(c_body, 1);
-    c_grid.Children().Append(c_body);
-    c_banner.Child(c_grid);
+    // Per-document Native Fluent Expander Compiler Output Card (inside scrollable test_panel)
+    Expander c_exp;
+    c_exp.CornerRadius(CornerRadius{8});
+    c_exp.HorizontalAlignment(HorizontalAlignment::Stretch);
+    c_exp.HorizontalContentAlignment(HorizontalAlignment::Stretch);
+    c_exp.Visibility(Visibility::Collapsed);
 
     Grid c_hdr_grid;
     ColumnDefinition ch0, ch1;
@@ -587,25 +774,24 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     ch1.Width(GridLength{0, GridUnitType::Auto});
     c_hdr_grid.ColumnDefinitions().Append(ch0);
     c_hdr_grid.ColumnDefinitions().Append(ch1);
-    Button c_toggle;
-    c_toggle.Style(Application::Current().Resources().Lookup(box_value(L"FluentIconButtonStyle")).as<Style>());
-    c_toggle.HorizontalAlignment(HorizontalAlignment::Stretch);
-    c_toggle.HorizontalContentAlignment(HorizontalAlignment::Left);
-    c_toggle.Padding(Thickness{0});
-    StackPanel c_toggle_row;
-    c_toggle_row.Orientation(Orientation::Horizontal);
-    c_toggle_row.Spacing(8);
-    FontIcon c_chevron;
-    c_chevron.Glyph(L"\xE70D");
-    c_chevron.FontSize(11);
+
+    StackPanel c_title_row;
+    c_title_row.Orientation(Orientation::Horizontal);
+    c_title_row.Spacing(8);
+    c_title_row.VerticalAlignment(VerticalAlignment::Center);
+    Border c_accent;
+    c_accent.Width(3);
+    c_accent.Height(16);
+    c_accent.CornerRadius(CornerRadius{2});
+    c_accent.VerticalAlignment(VerticalAlignment::Center);
     TextBlock c_header;
     c_header.FontSize(12);
     c_header.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
-    c_toggle_row.Children().Append(c_chevron);
-    c_toggle_row.Children().Append(c_header);
-    c_toggle.Content(c_toggle_row);
-    Grid::SetColumn(c_toggle, 0);
-    c_hdr_grid.Children().Append(c_toggle);
+    c_header.VerticalAlignment(VerticalAlignment::Center);
+    c_title_row.Children().Append(c_accent);
+    c_title_row.Children().Append(c_header);
+    Grid::SetColumn(c_title_row, 0);
+    c_hdr_grid.Children().Append(c_title_row);
 
     Button c_copy;
     c_copy.Style(Application::Current().Resources().Lookup(box_value(L"FluentIconButtonStyle")).as<Style>());
@@ -619,29 +805,27 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     ToolTipService::SetToolTip(c_copy, box_value(strings_.get(L"CopyTextTip")));
     Grid::SetColumn(c_copy, 1);
     c_hdr_grid.Children().Append(c_copy);
-    c_body.Children().Append(c_hdr_grid);
+    c_exp.Header(c_hdr_grid);
 
     ScrollViewer c_scroll;
     c_scroll.MaxHeight(180);
     c_scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
     c_scroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Auto);
-    c_scroll.Visibility(Visibility::Collapsed);
     TextBlock c_out_text;
     c_out_text.FontFamily(FontFamily{L"Cascadia Mono, Consolas, Courier New"});
     c_out_text.FontSize(12);
     c_out_text.TextWrapping(TextWrapping::NoWrap);
     c_out_text.IsTextSelectionEnabled(true);
     c_scroll.Content(c_out_text);
-    c_body.Children().Append(c_scroll);
+    c_exp.Content(c_scroll);
 
-    document->compiler_banner = c_banner;
+    document->compiler_expander = c_exp;
     document->compiler_accent_bar = c_accent;
-    document->compiler_chevron = c_chevron;
     document->compiler_header = c_header;
     document->compiler_copy = c_copy;
     document->compiler_scroll = c_scroll;
     document->compiler_output_text = c_out_text;
-    document->test_panel.Children().Append(c_banner);
+    document->test_panel.Children().Append(c_exp);
 
     // Empty samples Fluent guide card
     Border empty_card;
@@ -686,15 +870,19 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     RefreshTestHeaders(document);
     document->initial_record = std::move(record);
     const auto weak = get_weak(); const std::weak_ptr<Document> weak_document = document;
-    c_toggle.Click([weak, weak_document](auto const&, auto const&) {
-        if (auto self = weak.get()) if (auto doc = weak_document.lock()) {
-            doc->compiler_expanded = !doc->compiler_expanded;
-            self->RenderCompilerBanner(doc);
-        }
+    c_exp.Expanding([weak, weak_document](auto const&, auto const&) {
+        if (auto self = weak.get(); self && !self->updating_ui_)
+            if (auto doc = weak_document.lock()) doc->compiler_expanded = true;
     });
-    c_copy.Click([weak, weak_document](auto const&, auto const&) {
-        if (auto self = weak.get()) if (auto doc = weak_document.lock())
+    c_exp.Collapsed([weak, weak_document](auto const&, auto const&) {
+        if (auto self = weak.get(); self && !self->updating_ui_)
+            if (auto doc = weak_document.lock()) doc->compiler_expanded = false;
+    });
+    c_copy.Click([weak, weak_document, c_copy](auto const&, auto const&) {
+        if (auto self = weak.get()) if (auto doc = weak_document.lock()) {
             self->CopyTextToClipboard(doc->compiler_output_text.Text());
+            self->AnimateCopyButtonSuccess(c_copy);
+        }
     });
     empty_add_btn.Click([weak, weak_document](auto const&, auto const&) {
         if (auto self = weak.get()) if (auto doc = weak_document.lock()) self->AddTest(doc);
@@ -822,6 +1010,9 @@ void MainWindow::SelectDocument(std::shared_ptr<Document> const& selected) {
     RenderCompilerBanner(selected);
     UpdateSummaryBadge(selected);
     UpdateControls();
+    if (initialized_ && !initializing_ && selected->test_view) {
+        AnimateSlideFadeIn(selected->test_view, 0.0f, 10.0f, 160);
+    }
 }
 
 void MainWindow::Tabs_SelectionChanged(IInspectable const&, SelectionChangedEventArgs const&) {
@@ -915,8 +1106,10 @@ void MainWindow::UpdateDocument(std::shared_ptr<Document> const& document) {
     }
 
     if (CurrentDocument() != document) return;
-    Title(hstring{UiStrings::format(strings_.get(UiStrings::window_title_format), {
-        std::wstring{strings_.get(UiStrings::app_title)}, name, dirty ? std::wstring{strings_.get(UiStrings::unsaved_suffix)} : L""})});
+    hstring const win_title{UiStrings::format(strings_.get(UiStrings::window_title_format), {
+        std::wstring{strings_.get(UiStrings::app_title)}, name, dirty ? std::wstring{strings_.get(UiStrings::unsaved_suffix)} : L""})};
+    Title(win_title);
+    TitleBarCaptionText().Text(win_title);
 
     StatusLanguageText().Text(strings_.get(configuration_.by_id(document->profile).label_resource));
     StatusEncodingText().Text(strings_.get(document->utf8_bom ? L"StatusBarEncodingBom" : L"StatusBarEncodingUtf8"));
@@ -1048,12 +1241,12 @@ void MainWindow::UpdateControls() {
         auto const* probe = FindProbe(tc->id);
         if (probe && !probe->available) {
             ToolchainAvailabilityText().Text(strings_.get(L"ToolchainMissingHint"));
-            ToolchainAvailabilityText().Visibility(Visibility::Visible);
+            ToolchainMissingButton().Visibility(Visibility::Visible);
         } else {
-            ToolchainAvailabilityText().Visibility(Visibility::Collapsed);
+            ToolchainMissingButton().Visibility(Visibility::Collapsed);
         }
     } else {
-        ToolchainAvailabilityText().Visibility(Visibility::Collapsed);
+        ToolchainMissingButton().Visibility(Visibility::Collapsed);
     }
 
     bool const can_run_base = initialized_ && core_ready_ && !shutting_down_ && !persistence_gate_.final_active() &&
@@ -1066,6 +1259,11 @@ void MainWindow::UpdateControls() {
 
     bool const running_active = !shutting_down_ && document && document->run_active;
     bool const stop_enabled = running_active && !document->cancel_requested;
+
+    RunProgressBar().Opacity(running_active ? 1.0 : 0.0);
+    SummaryProgressRing().IsActive(running_active);
+    SummaryProgressRing().Visibility(running_active ? Visibility::Visible : Visibility::Collapsed);
+    TopRunRing().IsActive(running_active);
 
     TopCompileButton().Visibility(compiled_tc && !running_active ? Visibility::Visible : Visibility::Collapsed);
     TopCompileButton().IsEnabled(can_run_base && compiled_tc);

@@ -686,4 +686,8 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="UseOutputTip"><value>Use output as expected output</value></data>
   <data xml:space="preserve" name="CopyTextTip"><value>Copy to clipboard</value></data>
   <data xml:space="preserve" name="CompanionFilterAllLabel"><value>All</value></data>
+  <data xml:space="preserve" name="ToolchainMissingTip"><value>Selected toolchain executable was not found. Click to open Run &amp; Toolchains settings.</value></data>
+  <data xml:space="preserve" name="SettingsCopyPathTip"><value>Copy recovery file path</value></data>
+  <data xml:space="preserve" name="SettingsVisualTip"><value>Visual editor</value></data>
+  <data xml:space="preserve" name="SettingsJsonTip"><value>Raw JSON editor</value></data>
 </root>

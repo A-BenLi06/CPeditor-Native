@@ -772,3 +772,28 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
   - **Release x64 验证、部署与激活（`pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`）**：退出码 `0`，`automatedPassed: true`、`appBuildCompleted: true`、`deploymentCompleted: true`、`activationRequested: true`，Core CTest **17/17** 与 4 组便携测试全数通过，`CPEditorNativeWindows.vcxproj` 0 警告 0 错误。
   - **实机驻留核验**：包 `CPEditorNative.Windows.M0`（`0.1.1.0` / `X64`）注册路径指向 `out\windows\x64\Release\layout`，应用启动后间隔复查保持运行且 `Responding=True`（`PID 27792`，加载 `Microsoft.UI.Xaml.dll`、`Microsoft.UI.Xaml.Controls.dll`、`WinUIEditor.dll`），`Application` 日志自启动起 `1000`/`1001` 崩溃事件数为 **0**；窗口保留在交互桌面供用户目视验收（因沙箱桌面隔离 `WinSta0\exebox-*`，仍须在交互桌面手工核验视觉效果与中文 IME 行为）。
   - **基线核对**：`references/cpeditor`（`-77e563b4`）、`third_party/WinUIEdit`（`d9f60dbca`）与 `third_party/json` 均保持干净未改动。
+
+
+## 2026-11-29T23:16:20.4922444+08:00 — 深化 Windows WinUI 3 原生控件替换与 Fluent 2 动效体验
+
+- **设计思路与主要改动**：
+  - **WinRT 动效与材质基础设施（`pch.h`、`App.xaml`、`Strings/en-US/Resources.resw`）**：引入 `Microsoft.UI.Composition`、`Microsoft.UI.Composition.SystemBackdrops`、`Microsoft.UI.Xaml.Hosting`、`Microsoft.UI.Xaml.Media.Animation`、`Microsoft.UI.Xaml.Controls.AnimatedVisuals` 与 `Windows.UI.ViewManagement` 投影头；在 `App.xaml` 补充 `FluentToolbarToggleButtonStyle`，并在 `Resources.resw` 新增 `ToolchainMissingTip`、`SettingsCopyPathTip`、`SettingsVisualTip` 与 `SettingsJsonTip`。
+  - **定制 Fluent 标题栏与系统材质（`MainWindow.xaml`、`MainWindow.xaml.h`、`MainWindow.xaml.cpp`）**：
+    - `InitializeBackdropAndTitleBar()` 按支持度依次选用 `MicaBackdrop`（`MicaKind::BaseAlt`）或 `DesktopAcrylicBackdrop`，搭配左编区 `SolidBackgroundFillColorBaseBrush` 不透明编辑基底；通过 `ExtendsContentIntoTitleBar(true)` 与专用拖曳列 `AppTitleBarDragArea` 实现 34px+ 集成标题栏（左侧应用角标 + 原生 `MenuBar`，居中实时文档标题，右侧随 DPI 与主题同步更新的 `AppWindowTitleBar` 留白与按键前景）。
+  - **原生控件全量替换（`MainWindow.xaml`、`MainWindow.xaml.cpp`、`MainWindow.Companion.cpp`、`MainWindow.Tests.cpp`）**：
+    - Settings 按钮升级为内置原生 `<AnimatedIcon>` + `<AnimatedSettingsVisualSource />`（带 `SymbolIconSource` 回退）。
+    - Companion 待应用计数与缺失工具链提示分别升级为原生 `InfoBadge`（`AttentionValueInfoBadgeStyle` 与 `CriticalIconInfoBadgeStyle` 交互按钮，点击直接打开 `Run & Toolchains` 配置）。
+    - 运行态新增工具栏 `TopRunRing`、`SummaryBadge` 内 `SummaryProgressRing` 与右栏头部底边不打断布局的 `ProgressBar`（`OpacityTransition` 显隐）。
+    - 每文档编译器输出由自绘边框折叠条迁移至原生 `Expander`（保留语义彩条与一键复制按钮）。
+  - **硬件加速 Composition 动效与隐式过渡（`MainWindow.xaml`、`MainWindow.xaml.cpp`、`MainWindow.Tests.cpp`）**：
+    - 封装遵循系统 `UISettings::AnimationsEnabled()` 偏好的 `AnimateSlideFadeIn`（`Translation` + `Opacity` Fluent 减速曲线）、`AnimateScalePop`（判题完成与操作回弹）、`AnimateCopyButtonSuccess`（图标渐变为绿色对勾并延迟恢复，使用 `IconElement::ForegroundProperty()` 清除属性与自释放定时句柄）与右下角非阻塞亚克力悬浮 `CopyToast`（`OpacityTransition` + `TranslationTransition`）。
+    - 分栏拖曳把手设置 `InputSystemCursorShape::SizeWestEast` 光标与 `BrushTransition`/`ScalarTransition`/`Vector3Transition` 悬停按压放缩；样例卡片接入悬停背景 `BrushTransition`，列表接入 `AddDeleteThemeTransition`/`RepositionThemeTransition`，Companion 详情面板接入错落入场 `EntranceThemeTransition`。
+  - **Settings 对话框原生交互升级（`MainWindow.Settings.cpp`）**：
+    - 主题选择（`System` / `Light` / `Dark`）与 Tab 宽度（`2` / `4` / `8`）由 `ComboBox` 升级为单行原生 `RadioButtons`，恢复文件只读文本框旁配一键复制按钮。
+    - 编译/运行/Checker 超时输入全部升级为 `NumberBox`（紧凑微调按钮、1–600000 ms 校验含 `std::isnan` 检查），配置应用/错误反馈升级为原生可关闭 `InfoBar`（Success / Error）；`SelectorBar` 主页与 `Visual`/`JSON` 切换均附加方向敏感水平滑入动效。
+- **构建与实机验证（Windows 10 22H2 专业工作站版 x64）**：
+  - 执行主机：`Microsoft Windows 10.0.19045`（SKU `161` / x64）、PowerShell `7.7.0`、VS 2026 Build Tools（v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`）。
+  - **Debug x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64`）**：退出码 `0`，`automatedPassed: true`，Core CTest **17/17** 与 4 组便携测试全数通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
+  - **Release x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`）**：退出码 `0`，`automatedPassed: true`、`appBuildCompleted: true`、`deploymentCompleted: true`、`activationRequested: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
+  - **实机驻留核验**：Release 包 `CPEditorNative.Windows.M0`（`0.1.1.0` / `X64`）在 `out\windows\x64\Release\layout` 激活并稳定运行（`PID 28832`，间隔复查 `Responding=True`，加载 `Microsoft.UI.Xaml.dll`、`Microsoft.UI.Windowing.Core.dll`、`Microsoft.UI.Xaml.Controls.dll`、`WinUIEditor.dll`、`Microsoft.UI.Composition.OSSupport.dll`、`Microsoft.UI.Windowing.dll`，`Application` 日志 `1000`/`1001` 崩溃事件数为 **0**）；窗口已保留运行供交互桌面目视验收。
+  - **基线与版本核对**：`references/cpeditor`（`-77e563b4`）、`third_party/WinUIEdit`（`d9f60dbca`）与 `third_party/json` 均保持干净未修改，版本号保持 `0.1.1`。

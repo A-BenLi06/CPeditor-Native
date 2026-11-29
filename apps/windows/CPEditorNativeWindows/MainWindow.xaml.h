@@ -132,9 +132,8 @@ private:
         std::shared_ptr<cpn::windows::WinUIEditAdapter> adapter;
         Microsoft::UI::Xaml::Controls::ScrollViewer test_view{nullptr};
         Microsoft::UI::Xaml::Controls::StackPanel test_panel{nullptr};
-        Microsoft::UI::Xaml::Controls::Border compiler_banner{nullptr};
+        Microsoft::UI::Xaml::Controls::Expander compiler_expander{nullptr};
         Microsoft::UI::Xaml::Controls::Border compiler_accent_bar{nullptr};
-        Microsoft::UI::Xaml::Controls::FontIcon compiler_chevron{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock compiler_header{nullptr};
         Microsoft::UI::Xaml::Controls::Button compiler_copy{nullptr};
         Microsoft::UI::Xaml::Controls::ScrollViewer compiler_scroll{nullptr};
@@ -230,6 +229,14 @@ private:
     static winrt::fire_and_forget CloseCompanionBackground(std::shared_ptr<cpn::windows::CompanionWorker>);
 
     void ScheduleDocumentChanged(std::weak_ptr<Document> const&);
+    void InitializeBackdropAndTitleBar();
+    void UpdateTitleBarTheme();
+    void UpdateTitleBarInsets();
+    [[nodiscard]] bool AnimationsEnabled() const;
+    void AnimateSlideFadeIn(Microsoft::UI::Xaml::UIElement const& element, float from_x, float from_y, int duration_ms = 200);
+    void AnimateScalePop(Microsoft::UI::Xaml::FrameworkElement const& element, float from_scale = 0.90f, int duration_ms = 220);
+    void ShowCopyToast(winrt::hstring const& message);
+    void AnimateCopyButtonSuccess(Microsoft::UI::Xaml::Controls::Button const& button);
     void ReceiveCoreEvent(cpn::windows::RunEvent);
     void StartRunner();
     void StartRunWithMode(std::shared_ptr<Document> const&, std::string const& mode);
@@ -353,6 +360,11 @@ private:
     bool closing_allowed_{};
     winrt::event_token closing_token_{};
     Microsoft::UI::Xaml::Window::Closed_revoker closed_;
+    Microsoft::UI::Dispatching::DispatcherQueueTimer toast_timer_{nullptr};
+    winrt::event_token toast_tick_token_{};
+    Microsoft::UI::Xaml::FrameworkElement::ActualThemeChanged_revoker theme_changed_;
+    Microsoft::UI::Xaml::FrameworkElement::SizeChanged_revoker root_size_changed_;
+    bool has_system_backdrop_{false};
 };
 }
 namespace winrt::CPEditorNativeWindows::factory_implementation {

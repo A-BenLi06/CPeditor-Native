@@ -186,11 +186,10 @@ void MainWindow::UpdateCompanionControls() {
         if (row.state == cpn::CompanionInboxState::pending) ++pending_count;
     }
     if (pending_count > 0) {
-        CompanionBtnLabel().Text(hstring{std::to_wstring(pending_count)});
-        CompanionBtnLabel().Visibility(Visibility::Visible);
+        CompanionPendingBadge().Value(static_cast<int>(pending_count));
+        CompanionPendingBadge().Visibility(Visibility::Visible);
     } else {
-        CompanionBtnLabel().Text(L"");
-        CompanionBtnLabel().Visibility(Visibility::Collapsed);
+        CompanionPendingBadge().Visibility(Visibility::Collapsed);
     }
 
     if (companion_listener_.running) {

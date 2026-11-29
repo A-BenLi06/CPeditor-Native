@@ -1,29 +1,35 @@
 <Window
     x:Class="CPEditorNativeWindows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:animatedvisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals">
     <Grid x:Name="Root" Loaded="Root_Loaded" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Unified Slim Fluent Top Bar -->
-        <Border Grid.Row="0"
-                Padding="8,4,10,4"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="0,0,0,1">
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+        <!-- Row 0: Integrated Fluent Custom TitleBar (App Emblem + MenuBar + Drag Caption Area + Right Inset) -->
+        <Grid x:Name="TitleBarGrid" Grid.Row="0" MinHeight="34">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
 
-                <!-- Left: Native MenuBar + Quick Transport Controls -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <MenuBar x:Name="TopMenuBar" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" Padding="10,2,4,2" VerticalAlignment="Center">
+                <Border Width="20"
+                        Height="20"
+                        CornerRadius="5"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}">
+                    <FontIcon Glyph="&#xE943;"
+                              FontSize="11"
+                              Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+                <MenuBar x:Name="TopMenuBar" VerticalAlignment="Center">
                         <MenuBarItem x:Uid="MenuFile">
                             <MenuFlyoutItem x:Name="MenuNewItem" x:Uid="MenuNew" Click="New_Click">
                                 <MenuFlyoutItem.KeyboardAccelerators>
@@ -149,59 +155,107 @@
                             <MenuFlyoutItem x:Name="MenuRescanToolchainsItem" x:Uid="MenuRescanToolchains" Click="RescanToolchains_Click" />
                         </MenuBarItem>
                     </MenuBar>
+            </StackPanel>
 
-                    <Border Width="1" Height="16" Margin="4,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Grid x:Name="AppTitleBarDragArea"
+                  Grid.Column="1"
+                  Background="Transparent"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  Padding="8,0">
+                <TextBlock x:Name="TitleBarCaptionText"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           IsHitTestVisible="False" />
+            </Grid>
 
-                    <StackPanel x:Name="Commands" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                        <Button x:Name="TopCompileButton" Style="{StaticResource FluentIconButtonStyle}" Click="Compile_Click" IsEnabled="False">
-                            <FontIcon Glyph="&#xE943;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="TopRunButton" Style="{StaticResource FluentIconButtonStyle}" Click="Run_Click" IsEnabled="False">
-                            <FontIcon Glyph="&#xE768;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        </Button>
-                        <Button x:Name="TopStopButton" Style="{StaticResource FluentIconButtonStyle}" Click="Cancel_Click" IsEnabled="False" Visibility="Collapsed">
-                            <FontIcon Glyph="&#xE71A;" FontSize="14" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                        </Button>
-                    </StackPanel>
+            <Border x:Name="TitleBarRightInsetSpacer" Grid.Column="2" Width="138" />
+        </Grid>
+
+        <!-- Row 1: Fluent Command Toolbar (Quick Run Transport + Language/Toolchain + Companion/Settings/Inspector) -->
+        <Border Grid.Row="1"
+                Padding="10,4,10,5"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,1">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Quick Transport Controls -->
+                <StackPanel x:Name="Commands" Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button x:Name="TopCompileButton" Style="{StaticResource FluentIconButtonStyle}" Click="Compile_Click" IsEnabled="False">
+                        <FontIcon Glyph="&#xE943;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="TopRunButton" Style="{StaticResource FluentIconButtonStyle}" Click="Run_Click" IsEnabled="False">
+                        <FontIcon Glyph="&#xE768;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    </Button>
+                    <Button x:Name="TopStopButton" Style="{StaticResource FluentIconButtonStyle}" Click="Cancel_Click" IsEnabled="False" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <ProgressRing x:Name="TopRunRing" Width="12" Height="12" IsActive="False" />
+                            <FontIcon Glyph="&#xE71A;" FontSize="13" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
-                <!-- Center: Language + Toolchain Selector -->
+                <!-- Center: Language + Toolchain Selector + Interactive Availability Pill -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <ComboBox x:Name="Profiles" x:Uid="Profiles" MinWidth="104" SelectionChanged="Profile_SelectionChanged" />
                     <ComboBox x:Name="Toolchains" x:Uid="Toolchains" MinWidth="164" SelectionChanged="Toolchain_SelectionChanged" />
-                    <TextBlock x:Name="ToolchainAvailabilityText"
-                               VerticalAlignment="Center"
-                               FontSize="12"
-                               Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                               Visibility="Collapsed" />
+                    <Button x:Name="ToolchainMissingButton"
+                            Style="{StaticResource FluentIconButtonStyle}"
+                            Padding="6,3"
+                            Visibility="Collapsed"
+                            Click="ConfigureChecker_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <InfoBadge Style="{StaticResource CriticalIconInfoBadgeStyle}" />
+                            <TextBlock x:Name="ToolchainAvailabilityText"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
-                <!-- Right: Companion + Settings + Single Inspector Toggle -->
+                <!-- Right: Companion + Animated Settings + Single Inspector Toggle -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <ToggleButton x:Name="CompanionToggleButton"
-                                  Click="ToggleCompanionPane_Click"
-                                  CornerRadius="6"
-                                  Padding="8,5"
-                                  BorderThickness="0"
-                                  Background="Transparent">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                  Style="{StaticResource FluentToolbarToggleButtonStyle}"
+                                  Click="ToggleCompanionPane_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                             <FontIcon Glyph="&#xE896;" FontSize="14" />
-                            <TextBlock x:Name="CompanionBtnLabel" FontSize="12" VerticalAlignment="Center" />
+                            <InfoBadge x:Name="CompanionPendingBadge"
+                                       Style="{StaticResource AttentionValueInfoBadgeStyle}"
+                                       Visibility="Collapsed">
+                                <InfoBadge.OpacityTransition>
+                                    <ScalarTransition Duration="0:0:0.18" />
+                                </InfoBadge.OpacityTransition>
+                            </InfoBadge>
                         </StackPanel>
                     </ToggleButton>
                     <Button x:Name="SettingsButton"
                             x:Uid="SettingsBtn"
                             Style="{StaticResource FluentIconButtonStyle}"
                             Click="Settings_Click">
-                        <FontIcon Glyph="&#xE713;" FontSize="14" />
+                        <AnimatedIcon Width="16" Height="16">
+                            <AnimatedIcon.Source>
+                                <animatedvisuals:AnimatedSettingsVisualSource />
+                            </AnimatedIcon.Source>
+                            <AnimatedIcon.FallbackIconSource>
+                                <SymbolIconSource Symbol="Setting" />
+                            </AnimatedIcon.FallbackIconSource>
+                        </AnimatedIcon>
                     </Button>
                     <Border Width="1" Height="16" Margin="2,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
                     <ToggleButton x:Name="InspectorToggleButton"
+                                  Style="{StaticResource FluentToolbarToggleButtonStyle}"
                                   Click="InspectorToggle_Click"
-                                  CornerRadius="6"
-                                  Padding="7,5"
-                                  BorderThickness="0"
-                                  Background="Transparent"
                                   IsChecked="True">
                         <FontIcon Glyph="&#xE89F;" FontSize="14" />
                     </ToggleButton>
@@ -209,8 +263,8 @@
             </Grid>
         </Border>
 
-        <!-- Row 1: Full-Height Split Workspace (Left Pane with Scoped TabView + Status Bar | Right Full-Height Inspector) -->
-        <Grid x:Name="WorkspaceSplit" Grid.Row="1">
+        <!-- Row 2: Full-Height Split Workspace (Left Pane with Scoped TabView + Status Bar | Right Full-Height Inspector) -->
+        <Grid x:Name="WorkspaceSplit" Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="LeftColumn" Width="*" MinWidth="300" />
                 <ColumnDefinition x:Name="SplitterColumn" Width="7" />
@@ -252,6 +306,7 @@
                 </InfoBar>
 
                 <Border Grid.Row="2"
+                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="0,1,0,0">
                     <Grid x:Name="EditorDeck" />
@@ -306,15 +361,31 @@
                 <Border x:Name="SplitLine"
                         Width="1"
                         HorizontalAlignment="Center"
-                        Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                        Background="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <Border.BackgroundTransition>
+                        <BrushTransition Duration="0:0:0.15" />
+                    </Border.BackgroundTransition>
+                </Border>
                 <Border x:Name="SplitPill"
                         Width="3"
                         Height="32"
                         CornerRadius="2"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
+                        CenterPoint="1.5,16,0"
+                        Scale="1,0.7,1"
                         Opacity="0"
-                        Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                        Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}">
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.15" />
+                    </Border.OpacityTransition>
+                    <Border.ScaleTransition>
+                        <Vector3Transition Duration="0:0:0.18" />
+                    </Border.ScaleTransition>
+                    <Border.BackgroundTransition>
+                        <BrushTransition Duration="0:0:0.15" />
+                    </Border.BackgroundTransition>
+                </Border>
             </Grid>
 
             <!-- Right Column: Full-Height Native Fluent Inspector (Tests & Output OR Companion Inbox) -->
@@ -326,33 +397,53 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- Single-Layer Unified Inspector Header -->
+                    <!-- Single-Layer Unified Inspector Header + Indeterminate Execution ProgressBar -->
                     <Border Grid.Row="0"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
-                        <StackPanel Spacing="8">
-                            <!-- Title Row: Test Cases + Summary Pill + Circular + / ... -->
-                            <Grid Padding="14,10,14,0" ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TestCasesHeaderText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Border x:Name="SummaryBadge" CornerRadius="10" Padding="8,2" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <TextBlock x:Name="SummaryBadgeText" FontSize="11" FontWeight="SemiBold" />
-                                    </Border>
-                                    <Border x:Name="OutdatedBadge"
-                                            CornerRadius="10"
-                                            Padding="7,2"
-                                            Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                                            Visibility="Collapsed">
-                                        <TextBlock x:Name="OutdatedBadgeText"
-                                                   FontSize="11"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource SystemFillColorCautionBrush}" />
-                                    </Border>
-                                </StackPanel>
+                        <Grid>
+                            <StackPanel Spacing="8">
+                                <!-- Title Row: Test Cases + Summary Pill + Circular + / ... -->
+                                <Grid Padding="14,10,14,0" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TestCasesHeaderText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <Border x:Name="SummaryBadge"
+                                                CornerRadius="10"
+                                                Padding="8,2"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                            <Border.BackgroundTransition>
+                                                <BrushTransition Duration="0:0:0.20" />
+                                            </Border.BackgroundTransition>
+                                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                <ProgressRing x:Name="SummaryProgressRing"
+                                                              Width="12"
+                                                              Height="12"
+                                                              IsActive="False"
+                                                              Visibility="Collapsed" />
+                                                <TextBlock x:Name="SummaryBadgeText"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="OutdatedBadge"
+                                                CornerRadius="10"
+                                                Padding="7,2"
+                                                Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                                                Visibility="Collapsed">
+                                            <Border.OpacityTransition>
+                                                <ScalarTransition Duration="0:0:0.18" />
+                                            </Border.OpacityTransition>
+                                            <TextBlock x:Name="OutdatedBadgeText"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                        </Border>
+                                    </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                     <Button x:Name="AddTestButton"
                                             Style="{StaticResource FluentRoundIconButtonStyle}"
@@ -472,6 +563,17 @@
                                 </Grid>
                             </StackPanel>
                         </StackPanel>
+                        <ProgressBar x:Name="RunProgressBar"
+                                     IsIndeterminate="True"
+                                     Height="2"
+                                     VerticalAlignment="Bottom"
+                                     Opacity="0"
+                                     IsHitTestVisible="False">
+                            <ProgressBar.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.18" />
+                            </ProgressBar.OpacityTransition>
+                        </ProgressBar>
+                        </Grid>
                     </Border>
 
                     <!-- Per-Document Test & Compiler Cards Scroll Deck -->
@@ -566,11 +668,47 @@
                             </Grid>
                         </Border>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="CompanionPreviewPanel" Padding="14,10" Spacing="10" />
+                            <StackPanel x:Name="CompanionPreviewPanel" Padding="14,10" Spacing="10">
+                                <StackPanel.ChildrenTransitions>
+                                    <EntranceThemeTransition IsStaggeringEnabled="True" FromVerticalOffset="12" />
+                                    <RepositionThemeTransition />
+                                </StackPanel.ChildrenTransitions>
+                            </StackPanel>
                         </ScrollViewer>
                     </Grid>
                 </Grid>
             </Grid>
         </Grid>
+
+        <!-- Non-Blocking Floating Copy Feedback Toast -->
+        <Border x:Name="CopyToast"
+                Grid.Row="2"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,18,18"
+                IsHitTestVisible="False"
+                CornerRadius="16"
+                Padding="12,6"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Opacity="0"
+                Translation="0,12,0">
+            <Border.OpacityTransition>
+                <ScalarTransition Duration="0:0:0.18" />
+            </Border.OpacityTransition>
+            <Border.TranslationTransition>
+                <Vector3Transition Duration="0:0:0.22" />
+            </Border.TranslationTransition>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE73E;"
+                          FontSize="12"
+                          Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                <TextBlock x:Name="CopyToastText"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

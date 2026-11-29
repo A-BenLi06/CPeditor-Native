@@ -4,6 +4,7 @@
 #include "cpn/digest.hpp"
 #include <objbase.h>
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 using namespace winrt;
@@ -128,7 +129,9 @@ void MainWindow::CopyTextToClipboard(hstring const& text) {
     Windows::ApplicationModel::DataTransfer::DataPackage pkg;
     pkg.SetText(text);
     Windows::ApplicationModel::DataTransfer::Clipboard::SetContent(pkg);
-    Status().Text(strings_.get(L"CopiedNotice"));
+    auto const msg = strings_.get(L"CopiedNotice");
+    Status().Text(msg);
+    ShowCopyToast(msg);
 }
 
 void MainWindow::UpdateCheckerMenuState(std::shared_ptr<Document> const& document) {
@@ -176,12 +179,21 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     test->enabled_value = !restored || restored->enabled;
     test->has_expected_value = restored && restored->expected.has_value();
 
-    // Fluent Card Chrome with inset 3px rounded semantic stripe
+    // Fluent Card Chrome with inset 3px rounded semantic stripe + implicit transitions
     Border outer;
     outer.CornerRadius(CornerRadius{8});
     outer.BorderThickness(Thickness{1});
     outer.BorderBrush(lookup_brush(L"CardStrokeColorDefaultBrush"));
     outer.Background(lookup_brush(L"CardBackgroundFillColorDefaultBrush"));
+    BrushTransition card_bg_t;
+    card_bg_t.Duration(std::chrono::milliseconds(150));
+    outer.BackgroundTransition(card_bg_t);
+    outer.PointerEntered([outer](auto const&, auto const&) {
+        outer.Background(lookup_brush(L"CardBackgroundFillColorSecondaryBrush"));
+    });
+    outer.PointerExited([outer](auto const&, auto const&) {
+        outer.Background(lookup_brush(L"CardBackgroundFillColorDefaultBrush"));
+    });
 
     Grid root_grid;
     ColumnDefinition stripe_col, body_col;
@@ -196,6 +208,9 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     stripe.Margin(Thickness{5, 10, 0, 10});
     stripe.HorizontalAlignment(HorizontalAlignment::Left);
     stripe.Background(SolidColorBrush{Windows::UI::Color{0, 0, 0, 0}});
+    BrushTransition stripe_bg_t;
+    stripe_bg_t.Duration(std::chrono::milliseconds(200));
+    stripe.BackgroundTransition(stripe_bg_t);
     Grid::SetColumn(stripe, 0);
     root_grid.Children().Append(stripe);
 
@@ -235,6 +250,9 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     verdict_badge.CornerRadius(CornerRadius{10});
     verdict_badge.Padding(Thickness{8, 2, 8, 2});
     verdict_badge.Background(VerdictBackgroundBrush("NotRun"));
+    BrushTransition vb_bg_t;
+    vb_bg_t.Duration(std::chrono::milliseconds(200));
+    verdict_badge.BackgroundTransition(vb_bg_t);
     TextBlock verdict_text;
     verdict_text.FontSize(11);
     verdict_text.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
@@ -456,14 +474,23 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     test->has_expected.Checked(changed);
     test->has_expected.Unchecked(changed);
 
-    copy_in_btn.Click([weak, weak_test](auto const&, auto const&) {
-        if (auto self = weak.get()) if (auto item = weak_test.lock()) self->CopyTextToClipboard(item->input.Text());
+    copy_in_btn.Click([weak, weak_test, copy_in_btn](auto const&, auto const&) {
+        if (auto self = weak.get()) if (auto item = weak_test.lock()) {
+            self->CopyTextToClipboard(item->input.Text());
+            self->AnimateCopyButtonSuccess(copy_in_btn);
+        }
     });
-    copy_out_btn.Click([weak, weak_test](auto const&, auto const&) {
-        if (auto self = weak.get()) if (auto item = weak_test.lock()) self->CopyTextToClipboard(item->output_box.Text());
+    copy_out_btn.Click([weak, weak_test, copy_out_btn](auto const&, auto const&) {
+        if (auto self = weak.get()) if (auto item = weak_test.lock()) {
+            self->CopyTextToClipboard(item->output_box.Text());
+            self->AnimateCopyButtonSuccess(copy_out_btn);
+        }
     });
-    copy_exp_btn.Click([weak, weak_test](auto const&, auto const&) {
-        if (auto self = weak.get()) if (auto item = weak_test.lock()) self->CopyTextToClipboard(item->expected.Text());
+    copy_exp_btn.Click([weak, weak_test, copy_exp_btn](auto const&, auto const&) {
+        if (auto self = weak.get()) if (auto item = weak_test.lock()) {
+            self->CopyTextToClipboard(item->expected.Text());
+            self->AnimateCopyButtonSuccess(copy_exp_btn);
+        }
     });
     use_output_btn.Click([weak, weak_document, weak_test](auto const&, auto const&) {
         if (auto self = weak.get()) if (auto value = weak_document.lock()) if (auto item = weak_test.lock())
@@ -602,9 +629,9 @@ fire_and_forget MainWindow::DeleteAllSamples_Click(IInspectable const&, RoutedEv
 }
 
 void MainWindow::RenderCompilerBanner(std::shared_ptr<Document> const& document) {
-    if (!document || !document->compiler_banner) return;
+    if (!document || !document->compiler_expander) return;
     if (!document->result) {
-        document->compiler_banner.Visibility(Visibility::Collapsed);
+        document->compiler_expander.Visibility(Visibility::Collapsed);
         return;
     }
     auto const& output = *document->result;
@@ -615,10 +642,10 @@ void MainWindow::RenderCompilerBanner(std::shared_ptr<Document> const& document)
                              !output.error.empty() ||
                              (output.build_outcome == "Succeeded" && document->result_mode == "compile_only");
     if (!show_banner) {
-        document->compiler_banner.Visibility(Visibility::Collapsed);
+        document->compiler_expander.Visibility(Visibility::Collapsed);
         return;
     }
-    document->compiler_banner.Visibility(Visibility::Visible);
+    document->compiler_expander.Visibility(Visibility::Visible);
     document->compiler_accent_bar.Background(VerdictBrush(output.build_outcome));
 
     std::wstring header;
@@ -649,8 +676,9 @@ void MainWindow::RenderCompilerBanner(std::shared_ptr<Document> const& document)
     }
     document->compiler_output_text.Text(hstring{body});
     bool const expanded = document->compiler_expanded && !body.empty();
-    document->compiler_scroll.Visibility(expanded ? Visibility::Visible : Visibility::Collapsed);
-    document->compiler_chevron.Glyph(expanded ? L"\xE70D" : L"\xE76C");
+    updating_ui_ = true;
+    document->compiler_expander.IsExpanded(expanded);
+    updating_ui_ = false;
     document->compiler_copy.Visibility(body.empty() ? Visibility::Collapsed : Visibility::Visible);
 }
 
@@ -802,5 +830,8 @@ void MainWindow::RenderResult(std::shared_ptr<Document> const& document) {
     }
     RenderCompilerBanner(document);
     UpdateSummaryBadge(document);
+    if (CurrentDocument() == document) {
+        AnimateScalePop(SummaryBadge(), 0.90f, 220);
+    }
 }
 }
