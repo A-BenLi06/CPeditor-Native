@@ -53,7 +53,7 @@ ColumnDefinition settings_column(GridUnitType type) {
 }
 Border settings_row(hstring const& title, hstring const& description, wchar_t const* glyph, Control const& action) {
     Grid row;
-    row.MinHeight(36);
+    row.MinHeight(40);
     row.ColumnSpacing(16);
     row.ColumnDefinitions().Append(settings_column(GridUnitType::Auto));
     row.ColumnDefinitions().Append(settings_column(GridUnitType::Star));
@@ -191,28 +191,11 @@ bool MainWindow::SettingsEditable() const noexcept {
     return initialized_ && !shutting_down_ && !busy_ && WorkspaceMutable();
 }
 
-void MainWindow::SelectSettingsToolchain() {
-    if (!settings_toolchain_picker_) return;
-    auto const document = CurrentDocument();
-    if (!document) return;
-    auto const& choices = runner_configuration_.toolchains;
-    auto const match = std::find_if(choices.begin(), choices.end(),
-        [&](auto const& choice) { return choice.id == document->toolchain; });
-    if (match != choices.end()) {
-        settings_toolchain_picker_.SelectedIndex(static_cast<std::int32_t>(match - choices.begin()));
-    }
-}
-
-void MainWindow::ShowSettingsWindow(SettingsPage page) {
-    if (!initialized_ || shutting_down_) return;
-
+IAsyncAction MainWindow::ShowSettingsAsync(SettingsPage page) {
+    auto lifetime = get_strong();
+    auto const viewport = Root().XamlRoot();
+    if (!initialized_ || shutting_down_ || !viewport || settings_dialog_ || !dialogs_.empty()) co_return;
     auto const index = static_cast<std::uint32_t>(page);
-    if (settings_window_) {
-        if (page == SettingsPage::Toolchains) SelectSettingsToolchain();
-        settings_navigation_.SelectedItem(settings_navigation_.MenuItems().GetAt(index));
-        settings_window_.Activate();
-        return;
-    }
 
     auto const mono = FontFamily{L"Cascadia Mono, Consolas, Courier New"};
     auto const weak = get_weak();
@@ -341,7 +324,12 @@ void MainWindow::ShowSettingsWindow(SettingsPage page) {
         item.Content(box_value(strings_.get(to_hstring(c.label_resource))));
         tc_picker.Items().Append(item);
     }
-    tc_picker.SelectedIndex(runner_configuration_.toolchains.empty() ? -1 : 0);
+    auto const& choices = runner_configuration_.toolchains;
+    auto const document = CurrentDocument();
+    auto const selected = std::find_if(choices.begin(), choices.end(),
+        [&](auto const& choice) { return document && choice.id == document->toolchain; });
+    tc_picker.SelectedIndex(choices.empty() ? -1 :
+        (selected == choices.end() ? 0 : static_cast<std::int32_t>(selected - choices.begin())));
     tc_top.Children().Append(tc_picker);
     Button rescan_btn;
     rescan_btn.Content(box_value(label(L"SettingsRescanBtn")));
@@ -661,9 +649,9 @@ void MainWindow::ShowSettingsWindow(SettingsPage page) {
     navigation.IsBackButtonVisible(NavigationViewBackButtonVisible::Collapsed);
     navigation.IsSettingsVisible(false);
     navigation.PaneDisplayMode(NavigationViewPaneDisplayMode::Auto);
-    navigation.OpenPaneLength(208);
-    navigation.CompactModeThresholdWidth(630);
-    navigation.ExpandedModeThresholdWidth(890);
+    navigation.OpenPaneLength(180);
+    navigation.CompactModeThresholdWidth(540);
+    navigation.ExpandedModeThresholdWidth(700);
     for (auto const& destination : destinations) {
         NavigationViewItem item;
         FontIcon icon;
@@ -712,52 +700,34 @@ void MainWindow::ShowSettingsWindow(SettingsPage page) {
     root.Style(settings_style(L"SettingsSurfaceStyle"));
     root.Children().Append(navigation);
 
-    Window window;
-    window.Title(hstring{UiStrings::format(label(L"SettingsWindowTitleFormat"),
-        {std::wstring{label(L"SettingsTitle")}, std::wstring{label(UiStrings::app_title)}})});
-    window.Content(root);
-    auto const app_window = window.AppWindow();
-    auto const owner_display = Microsoft::UI::Windowing::DisplayArea::GetFromWindowId(
-        AppWindow().Id(), Microsoft::UI::Windowing::DisplayAreaFallback::Nearest);
-    auto const scale = static_cast<double>(GetDpiForWindow(WindowHandle())) / USER_DEFAULT_SCREEN_DPI;
-    auto width = static_cast<std::int32_t>(1080 * scale);
-    auto height = static_cast<std::int32_t>(760 * scale);
-    if (owner_display) {
-        auto const work = owner_display.WorkArea();
-        width = std::min(width, work.Width);
-        height = std::min(height, work.Height);
-        app_window.MoveAndResize({work.X + (work.Width - width) / 2,
-                                  work.Y + (work.Height - height) / 2, width, height});
-    } else {
-        app_window.Resize({width, height});
-    }
+    ContentDialog dialog;
+    dialog.XamlRoot(viewport);
+    dialog.Title(box_value(label(L"SettingsTitle")));
+    dialog.CloseButtonText(label(UiStrings::close_button));
+    dialog.Content(root);
+    // Keep the dialog's native template and scope its layout resources to this instance.
+    dialog.Resources().Insert(box_value(L"ContentDialogMaxWidth"), box_value(952.0));
+    dialog.Resources().Insert(box_value(L"ContentDialogMaxHeight"), box_value(740.0));
 
-    if (auto presenter = app_window.Presenter().try_as<Microsoft::UI::Windowing::OverlappedPresenter>()) {
-        auto const minimum_width = std::min(width, static_cast<std::int32_t>(480 * scale));
-        auto const minimum_height = std::min(height, static_cast<std::int32_t>(400 * scale));
-        presenter.PreferredMinimumWidth(box_value(minimum_width).as<IReference<std::int32_t>>());
-        presenter.PreferredMinimumHeight(box_value(minimum_height).as<IReference<std::int32_t>>());
-    }
-
-    window.Closed([weak](auto const&, auto const&) {
-        if (auto self = weak.get()) {
-            self->refresh_settings_ = {};
-            self->settings_toolchain_picker_ = nullptr;
-            self->settings_navigation_ = nullptr;
-            self->settings_window_ = nullptr;
-        }
+    auto const resize_content = [root](XamlRoot const& xaml_root) {
+        auto const available = xaml_root.Size();
+        // Leave room for the dialog's frame, title, close row, and an outer gutter.
+        auto const width = std::clamp(static_cast<double>(available.Width) - 90.0, 1.0, 880.0);
+        auto const height = std::clamp(static_cast<double>(available.Height) - 180.0, 1.0, 540.0);
+        if (root.Width() != width) root.Width(width);
+        if (root.Height() != height) root.Height(height);
+    };
+    resize_content(viewport);
+    auto const viewport_changed = viewport.Changed(auto_revoke, [resize_content](XamlRoot const& sender, auto const&) {
+        resize_content(sender);
     });
-    settings_window_ = window;
-    settings_navigation_ = navigation;
-    settings_toolchain_picker_ = tc_picker;
-    SelectSettingsToolchain();
 
     std::array const text_fields{tc_build_exe, tc_build_args, tc_run_exe, tc_run_args, tc_json_box,
         chk_exe, chk_args, chk_accept, chk_wa, chk_json_box};
     std::array<Control, 13> const editable_controls{theme_picker, tab_width_picker, wrap_switch, assist_switch,
         tc_build_timeout, tc_run_timeout, tc_inherit_env, rescan_btn, tc_apply_btn,
         chk_enable_switch, chk_timeout, chk_inherit, chk_apply_btn};
-    refresh_settings_ = [this, root, read_only, recovery_path_box, theme_picker, wrap_switch, assist_switch,
+    refresh_settings_ = [this, dialog, read_only, recovery_path_box, theme_picker, wrap_switch, assist_switch,
         tab_width_picker, tab_widths, chk_enable_switch, refresh_probe, tc_picker, text_fields, editable_controls,
         previous_editable = std::optional<bool>{}]() mutable {
         auto const editable = SettingsEditable();
@@ -772,7 +742,7 @@ void MainWindow::ShowSettingsWindow(SettingsPage page) {
         }
 
         auto const theme = Root().RequestedTheme();
-        if (root.RequestedTheme() != theme) root.RequestedTheme(theme);
+        if (dialog.RequestedTheme() != theme) dialog.RequestedTheme(theme);
         auto const theme_index = theme == ElementTheme::Light ? 1 : (theme == ElementTheme::Dark ? 2 : 0);
         if (theme_picker.SelectedIndex() != theme_index) theme_picker.SelectedIndex(theme_index);
         if (wrap_switch.IsOn() != ui_preferences_.word_wrap) wrap_switch.IsOn(ui_preferences_.word_wrap);
@@ -785,21 +755,30 @@ void MainWindow::ShowSettingsWindow(SettingsPage page) {
         if (recovery_path_box.Text() != recovery_path) recovery_path_box.Text(recovery_path);
         refresh_probe(tc_picker);
     };
-    refresh_settings_();
-    navigation.SelectedItem(navigation.MenuItems().GetAt(index));
-    window.Activate();
+    settings_dialog_ = dialog;
+    hstring error;
+    try {
+        refresh_settings_();
+        navigation.SelectedItem(navigation.MenuItems().GetAt(index));
+        (void)(co_await ShowNativeDialogAsync(dialog));
+    } catch (...) {
+        error = CurrentError();
+    }
+    refresh_settings_ = {};
+    settings_dialog_ = nullptr;
+    if (!error.empty() && !shutting_down_) co_await ShowErrorAsync(UiStrings::error_config, error);
 }
 
-void MainWindow::Settings_Click(IInspectable const&, RoutedEventArgs const&) {
-    ShowSettingsWindow(SettingsPage::General);
+fire_and_forget MainWindow::Settings_Click(IInspectable const&, RoutedEventArgs const&) {
+    co_await ShowSettingsAsync(SettingsPage::General);
 }
 
-void MainWindow::ConfigureToolchain_Click(IInspectable const&, RoutedEventArgs const&) {
-    ShowSettingsWindow(SettingsPage::Toolchains);
+fire_and_forget MainWindow::ConfigureToolchain_Click(IInspectable const&, RoutedEventArgs const&) {
+    co_await ShowSettingsAsync(SettingsPage::Toolchains);
 }
 
-void MainWindow::ConfigureChecker_Click(IInspectable const&, RoutedEventArgs const&) {
-    ShowSettingsWindow(SettingsPage::Checker);
+fire_and_forget MainWindow::ConfigureChecker_Click(IInspectable const&, RoutedEventArgs const&) {
+    co_await ShowSettingsAsync(SettingsPage::Checker);
 }
 
 void MainWindow::UseExternalCheckerMenu_Click(IInspectable const&, RoutedEventArgs const&) {

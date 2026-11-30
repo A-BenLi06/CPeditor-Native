@@ -626,8 +626,7 @@ Samples: {2}  |  Import: {3}</value></data>
   <data name="CompanionRunUnavailable" xml:space="preserve"><value>This problem has unsupported source metadata. Ordinary sample runs are unavailable until its metadata can be interpreted.</value></data>
   <data name="CompanionStorageRevisionUnavailable" xml:space="preserve"><value>This workspace cannot save new Companion storage and an imported problem within its remaining revision budget. Existing data is unchanged.</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
-  <data name="SettingsWindowTitleFormat" xml:space="preserve"><value>{0} — {1}</value></data>
-  <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the appearance of the editor and settings windows.</value></data>
+  <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the appearance of the workspace.</value></data>
   <data name="SettingsRecoverySection" xml:space="preserve"><value>Workspace Recovery</value></data>
   <data name="SettingsRecoveryDescription" xml:space="preserve"><value>CP Editor Native saves tabs and drafts to this file.</value></data>
   <data name="SettingsWrapDescription" xml:space="preserve"><value>Wrap long source lines to fit the editor.</value></data>

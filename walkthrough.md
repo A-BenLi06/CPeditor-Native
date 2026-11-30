@@ -834,3 +834,10 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 执行 `tools/windows/verify.ps1 -Configuration Release -Platform x64`。Core CTest 17/17、committed text、Core Adapter、Session 和 Companion 全部通过，WinUI 宿主构建 0 错误、0 警告。
 - 在独立恢复工作区验证 `Ctrl+,` 可打开设置，重复打开复用同一窗口，单独关闭设置窗保留编辑器，关闭主窗后两窗均退出。实测浅／深色内容和主窗 `Wrap: On` 同步，重启后恢复 Dark 和换行偏好。MSVC Visual 和 Checker JSON 应用均显示成功反馈；593 像素宽时可展开导航、切换页面并看到固定 Apply 区。
 - 主窗单独截图返回 `window capture timed out: timed out waiting on channel`，通过可见状态栏核对深色和换行同步。齿轮及 Tools／Run 的直达入口做了代码核对。Windows 10 原生标题栏随系统绘制。证据位于 `out/windows/x64/Release/settings-window-qa/`。测试期间没有新增应用崩溃事件，已恢复部署目录的默认恢复配置。
+
+## 2026-11-30T17:24:58.1386243+08:00 — 页内设置卡片与统一尺寸
+
+- 将 Settings 放回主窗口内居中的 WinUI 3 `ContentDialog`，继续使用四页原生导航、Fluent 设置卡片、Visual／JSON 配置表单和固定的应用反馈区。齿轮及 `Ctrl+,` 打开 General，Tools 和 Run 的对应入口直达配置页。主窗关闭时按原生对话框生命周期收起设置。
+- 内容区尺寸只按 XAML 根视口计算，随视口变更重算。四页共享同一外框，长配置内容在页内滚动，校验反馈占用卡片内部空间。设置弹层的宽高资源限定在该实例。常用设置行使用统一最小高度，为窄窗换行预留空间。
+- 在 Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7 上执行 Release x64 `tools/windows/verify.ps1`。Core CTest 17/17、committed text、Core Adapter、Session、Companion 均通过，WinUI 宿主构建 0 错误、0 警告。
+- 在独立恢复工作区采集 11 个桌面状态并测量外框。1346 × 853 像素窗口中，General、Editor、Toolchains、Checker、Checker JSON 和工具链应用反馈均为 928 × 703 像素。619 × 853 像素窗口中，折叠导航、页面直达与表单滚动的五个状态均为 575 × 703 像素。复验齿轮、`Ctrl+,`、Tools／Run 直达、Esc 和 Close，测试期间没有新增应用崩溃事件。已恢复部署目录的默认恢复配置。证据位于 `out/windows/x64/Release/settings-card-qa/`。

@@ -156,7 +156,6 @@ MainWindow::MainWindow() {
     closed_ = Closed(auto_revoke, [weak](auto const&, auto const&) {
         if (auto self = weak.get()) {
             self->shutting_down_ = true;
-            if (auto settings = self->settings_window_) settings.Close();
             if (self->recovery_timer_) {
                 if (self->recovery_tick_token_) self->recovery_timer_.Tick(std::exchange(self->recovery_tick_token_, {}));
                 self->recovery_timer_.Stop();
@@ -2138,6 +2137,7 @@ fire_and_forget MainWindow::CloseSavedTabs_Click(IInspectable const&, RoutedEven
 fire_and_forget MainWindow::OnClosing(Microsoft::UI::Windowing::AppWindow const&, Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args) {
     auto lifetime = get_strong(); if (closing_allowed_) co_return; args.Cancel(true);
     if (busy_ || shutting_down_ || companion_operating_ || persistence_gate_.operation_active()) co_return;
+    if (settings_dialog_) settings_dialog_.Hide();
     recovery_flushing_ = true;
     SetBusy(true); hstring error; bool proceed = false; bool workers_stopped = false;
     try {
