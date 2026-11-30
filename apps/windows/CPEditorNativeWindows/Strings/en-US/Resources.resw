@@ -626,6 +626,11 @@ Samples: {2}  |  Import: {3}</value></data>
   <data name="CompanionRunUnavailable" xml:space="preserve"><value>This problem has unsupported source metadata. Ordinary sample runs are unavailable until its metadata can be interpreted.</value></data>
   <data name="CompanionStorageRevisionUnavailable" xml:space="preserve"><value>This workspace cannot save new Companion storage and an imported problem within its remaining revision budget. Existing data is unchanged.</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsBackToWorkspace" xml:space="preserve"><value>Back to workspace</value></data>
+  <data name="SettingsToolchainConfiguration" xml:space="preserve"><value>Compiler and runtime configuration</value></data>
+  <data name="SettingsToolchainConfigurationDescription" xml:space="preserve"><value>Edit executables, arguments, and time limits.</value></data>
+  <data name="SettingsCheckerConfiguration" xml:space="preserve"><value>Checker configuration</value></data>
+  <data name="SettingsCheckerConfigurationDescription" xml:space="preserve"><value>Edit the checker command and verdict exit codes.</value></data>
   <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the appearance of the workspace.</value></data>
   <data name="SettingsRecoverySection" xml:space="preserve"><value>Workspace Recovery</value></data>
   <data name="SettingsRecoveryDescription" xml:space="preserve"><value>CP Editor Native saves tabs and drafts to this file.</value></data>
@@ -636,10 +641,10 @@ Samples: {2}  |  Import: {3}</value></data>
   <data name="SettingsBusyHint" xml:space="preserve"><value>Settings are read only while the workspace is busy.</value></data>
   <data name="SettingsJsonLabel" xml:space="preserve"><value>Configuration JSON</value></data>
   <data name="SettingsToolchainIdMismatch" xml:space="preserve"><value>The JSON ID must match the selected toolchain.</value></data>
-  <data name="SettingsTabGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsTabEditor" xml:space="preserve"><value>Editor</value></data>
   <data name="SettingsTabToolchains" xml:space="preserve"><value>Toolchains</value></data>
-  <data name="SettingsThemeLabel" xml:space="preserve"><value>Appearance</value></data>
+  <data name="SettingsAppearanceSection" xml:space="preserve"><value>Appearance</value></data>
+  <data name="SettingsThemeLabel" xml:space="preserve"><value>App theme</value></data>
   <data name="SettingsThemeSystem" xml:space="preserve"><value>System default</value></data>
   <data xml:space="preserve" name="SettingsThemeLight"><value>Light</value></data>
   <data xml:space="preserve" name="SettingsThemeDark"><value>Dark</value></data>

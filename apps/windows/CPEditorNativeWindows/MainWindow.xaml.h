@@ -50,11 +50,11 @@ struct MainWindow : MainWindowT<MainWindow> {
     void ExpandAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget UseAllOutputs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget DeleteAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget ConfigureToolchain_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void ConfigureToolchain_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void UseExternalCheckerMenu_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void ComparisonPolicy_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget Settings_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void Settings_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void RescanToolchains_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget RetryRecovery_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget SaveRecoveryAs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -80,7 +80,7 @@ struct MainWindow : MainWindowT<MainWindow> {
     void SplitHandle_PointerExited(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
 
 private:
-    enum class SettingsPage { General, Editor, Toolchains, Checker };
+    enum class SettingsPage { General, Toolchains, Checker };
     enum class ViewMode { EditorOnly, Split, TestsOnly };
     enum class CompanionFilter { All, Pending, Applied };
     enum class Command { New, Open, Save, SaveAs, SaveAll, Export };
@@ -227,7 +227,8 @@ private:
     Windows::Foundation::IAsyncAction CloseSavedTabsAsync();
     Windows::Foundation::IAsyncAction OpenDocumentAsync();
     Windows::Foundation::IAsyncAction ExportSnapshotAsync(std::shared_ptr<Document>);
-    Windows::Foundation::IAsyncAction ShowSettingsAsync(SettingsPage page);
+    void ShowSettingsPage(SettingsPage page);
+    void ShowWorkspace();
     [[nodiscard]] bool SettingsEditable() const noexcept;
     Windows::Foundation::IAsyncAction ShowErrorAsync(std::wstring_view, winrt::hstring);
     Windows::Foundation::IAsyncOperation<Microsoft::UI::Xaml::Controls::ContentDialogResult> ShowNativeDialogAsync(Microsoft::UI::Xaml::Controls::ContentDialog);
@@ -370,7 +371,7 @@ private:
     std::uint64_t runner_generation_{};
     bool shutting_down_{};
     bool closing_allowed_{};
-    Microsoft::UI::Xaml::Controls::ContentDialog settings_dialog_{nullptr};
+    std::function<void(SettingsPage)> navigate_settings_;
     std::function<void()> refresh_settings_;
     winrt::event_token closing_token_{};
     Microsoft::UI::Xaml::Window::Closed_revoker closed_;

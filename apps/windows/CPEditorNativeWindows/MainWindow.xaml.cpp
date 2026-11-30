@@ -597,6 +597,7 @@ void MainWindow::UpdateLayoutModeButtons() {
 }
 
 void MainWindow::SetViewMode(ViewMode mode) {
+    ShowWorkspace();
     ViewMode const previous = view_mode_;
     view_mode_ = mode;
     auto const total_width = WorkspaceSplit().ActualWidth();
@@ -647,6 +648,7 @@ void MainWindow::InspectorToggle_Click(IInspectable const& sender, RoutedEventAr
     if (!updating_ui_) ToggleTestPanel_Click(sender, args);
 }
 void MainWindow::ToggleCompanionPane_Click(IInspectable const&, RoutedEventArgs const&) {
+    ShowWorkspace();
     SetCompanionPaneOpen(!companion_pane_open_);
 }
 void MainWindow::SetCompanionPaneOpen(bool open) {
@@ -1063,7 +1065,11 @@ void MainWindow::SelectDocument(std::shared_ptr<Document> const& selected) {
 }
 
 void MainWindow::Tabs_SelectionChanged(IInspectable const&, SelectionChangedEventArgs const&) {
-    if (initialized_) { SelectDocument(CurrentDocument()); ScheduleRecoverySave(); }
+    if (initialized_) {
+        ShowWorkspace();
+        SelectDocument(CurrentDocument());
+        ScheduleRecoverySave();
+    }
 }
 void MainWindow::Tabs_TabItemsChanged(TabView const& sender, Windows::Foundation::Collections::IVectorChangedEventArgs const&) {
     if (mutating_tabs_ || shutting_down_ || !initialized_ || !WorkspaceMutable()) return;
@@ -1265,7 +1271,8 @@ void MainWindow::UpdateControls() {
     MenuCloseTabItem().IsEnabled(file_ops_ready && WorkspaceMutable() && document != nullptr);
     MenuCloseSavedItem().IsEnabled(file_ops_ready && WorkspaceMutable());
     MenuExportSnapshotItem().IsEnabled(file_ops_ready && editor_ready);
-    bool const source_visible = editor_ready && !shutting_down_ && view_mode_ != ViewMode::TestsOnly;
+    bool const source_visible = editor_ready && !shutting_down_ && view_mode_ != ViewMode::TestsOnly &&
+        SettingsPageHost().Visibility() != Visibility::Visible;
     bool const source_editable = source_visible && WorkspaceMutable() && document->adapter->committed_available();
     bool const source_selected = source_visible && document->adapter->has_selection();
     MenuUndoItem().IsEnabled(source_editable && document->adapter->can_undo());
@@ -1448,6 +1455,7 @@ void MainWindow::StartRunWithMode(std::shared_ptr<Document> const& document, std
             effective_mode = "compile_and_run";
         }
 
+        ShowWorkspace();
         if (view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
         SetCompanionPaneOpen(false);
 
@@ -2137,7 +2145,6 @@ fire_and_forget MainWindow::CloseSavedTabs_Click(IInspectable const&, RoutedEven
 fire_and_forget MainWindow::OnClosing(Microsoft::UI::Windowing::AppWindow const&, Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args) {
     auto lifetime = get_strong(); if (closing_allowed_) co_return; args.Cancel(true);
     if (busy_ || shutting_down_ || companion_operating_ || persistence_gate_.operation_active()) co_return;
-    if (settings_dialog_) settings_dialog_.Hide();
     recovery_flushing_ = true;
     SetBusy(true); hstring error; bool proceed = false; bool workers_stopped = false;
     try {

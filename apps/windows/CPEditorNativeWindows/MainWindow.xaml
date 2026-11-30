@@ -676,7 +676,7 @@
         </Grid>
 
         <!-- Row 3: Full-Width Slim Fluent Status Bar -->
-        <Border Grid.Row="3"
+        <Border x:Name="WorkspaceStatusBar" Grid.Row="3"
                 Padding="10,2,8,2"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -734,6 +734,12 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <Grid x:Name="SettingsPageHost"
+              Grid.Row="2"
+              Grid.RowSpan="2"
+              Style="{StaticResource SettingsSurfaceStyle}"
+              Visibility="Collapsed" />
 
         <!-- Non-Blocking Floating Copy Feedback Toast -->
         <Border x:Name="CopyToast"

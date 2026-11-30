@@ -841,3 +841,10 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - 内容区尺寸只按 XAML 根视口计算，随视口变更重算。四页共享同一外框，长配置内容在页内滚动，校验反馈占用卡片内部空间。设置弹层的宽高资源限定在该实例。常用设置行使用统一最小高度，为窄窗换行预留空间。
 - 在 Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7 上执行 Release x64 `tools/windows/verify.ps1`。Core CTest 17/17、committed text、Core Adapter、Session、Companion 均通过，WinUI 宿主构建 0 错误、0 警告。
 - 在独立恢复工作区采集 11 个桌面状态并测量外框。1346 × 853 像素窗口中，General、Editor、Toolchains、Checker、Checker JSON 和工具链应用反馈均为 928 × 703 像素。619 × 853 像素窗口中，折叠导航、页面直达与表单滚动的五个状态均为 575 × 703 像素。复验齿轮、`Ctrl+,`、Tools／Run 直达、Esc 和 Close，测试期间没有新增应用崩溃事件。已恢复部署目录的默认恢复配置。证据位于 `out/windows/x64/Release/settings-card-qa/`。
+
+## 2026-11-30T19:09:28.7835711+08:00 — 独立设置页与紧凑分组设置行
+
+- 将 Settings 切换为主窗口内的独立页面，使用固定页标题和返回入口，外观、编辑器、工具链、Checker 及工作区恢复使用同一滚动区域。紧凑设置行统一图标、标题说明与控件的列布局，使用 Fluent 主题资源。文本在窄窗允许换行以保持可读。[Microsoft 设置设计指南](https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings)
+- 工具链和 Checker 使用原生 Expander 收纳 Visual／JSON 表单。菜单和工具链警告能展开并定位对应分组。应用和校验反馈跟随表单。返回时重新显示原来的工作区视图，保留已经加载的源码与会话状态。
+- Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 执行 tools/windows/verify.ps1 -Configuration Release -Platform x64。Core CTest 17/17、committed text、Core Adapter、Session 和 Companion 均通过，WinUI 宿主构建 0 警告、0 错误。
+- 在隔离工作区通过齿轮和 Ctrl+, 打开设置页。1346 × 853 像素宽窗中，浅、深主题各 7 条紧凑设置行的填充区域均为 64 像素高（不含边框）。609 × 853 像素窄窗可换行并纵向滚动到恢复路径。验证了 Tools 与 Run 的分组直达、工具链 Visual 和 Checker JSON 应用反馈、Back 与 Esc 返回，以及返回时源码、选区、撤销／重做、分栏和换行偏好。测试期间没有新增应用崩溃事件，已恢复部署目录的默认恢复配置。记录见 out/windows/x64/Release/verification-report.json，14 张桌面证据位于 out/windows/x64/Release/settings-page-qa/。
