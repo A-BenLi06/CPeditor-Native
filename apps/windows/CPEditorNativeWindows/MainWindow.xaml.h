@@ -45,6 +45,8 @@ struct MainWindow : MainWindowT<MainWindow> {
     void EnableAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void DisableAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void RemoveDisabledSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void CollapsePassedSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void ExpandAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget UseAllOutputs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget DeleteAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -102,6 +104,9 @@ private:
         Microsoft::UI::Xaml::Controls::Button use_output{nullptr};
         Microsoft::UI::Xaml::Controls::Button duplicate_btn{nullptr};
         Microsoft::UI::Xaml::Controls::Button remove{nullptr};
+        Microsoft::UI::Xaml::Controls::Button collapse_btn{nullptr};
+        Microsoft::UI::Xaml::Controls::FontIcon collapse_chevron{nullptr};
+        Microsoft::UI::Xaml::FrameworkElement body_host{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock input_bytes_label{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock output_bytes_label{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock expected_bytes_label{nullptr};
@@ -119,6 +124,7 @@ private:
         bool expected_binary{};
         bool enabled_value{true};
         bool has_expected_value{};
+        bool collapsed{};
     };
 
     struct Document {
@@ -259,6 +265,7 @@ private:
     void UpdateDocument(std::shared_ptr<Document> const&);
     void UpdateControls();
     void SetViewMode(ViewMode mode);
+    void UpdateLayoutModeButtons();
     void ApplyWorkspaceUiPreferences();
     void RescanToolchains();
     void RebuildToolchainComboBox();

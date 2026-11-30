@@ -690,4 +690,22 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="SettingsCopyPathTip"><value>Copy recovery file path</value></data>
   <data xml:space="preserve" name="SettingsVisualTip"><value>Visual editor</value></data>
   <data xml:space="preserve" name="SettingsJsonTip"><value>Raw JSON editor</value></data>
+  <data xml:space="preserve" name="StatusBarAutoPairOn"><value>Pair: On</value></data>
+  <data xml:space="preserve" name="StatusBarAutoPairOff"><value>Pair: Off</value></data>
+  <data xml:space="preserve" name="StatusBarAutoPairTip"><value>Toggle auto-pair brackets &amp; quotes</value></data>
+  <data xml:space="preserve" name="StatusBarWrapTip"><value>Toggle word wrap (Alt+Z)</value></data>
+  <data xml:space="preserve" name="StatusBarEditorOnlyTip"><value>Editor only (Ctrl+1)</value></data>
+  <data xml:space="preserve" name="StatusBarSplitTip"><value>Split view (Ctrl+2)</value></data>
+  <data xml:space="preserve" name="StatusBarTestsOnlyTip"><value>Test cases only (Ctrl+3)</value></data>
+  <data xml:space="preserve" name="CollapseSampleTip"><value>Collapse or expand sample</value></data>
+  <data xml:space="preserve" name="CollapsePassedSamples"><value>Collapse passed (AC) samples</value></data>
+  <data xml:space="preserve" name="ExpandAllSamples"><value>Expand all samples</value></data>
+  <data xml:space="preserve" name="CompareExpectedTip"><value>Compare actual output against expected output</value></data>
+  <data xml:space="preserve" name="ExpectedShortTitle"><value>Expected</value></data>
+  <data xml:space="preserve" name="CheckerTooltip"><value>Checker &amp; output comparison policy</value></data>
+  <data xml:space="preserve" name="ImportCompanionTip"><value>Import Companion JSON file</value></data>
+  <data xml:space="preserve" name="RefreshCompanionTip"><value>Refresh Companion inbox</value></data>
+  <data xml:space="preserve" name="MoreCompanionTip"><value>Load more inbox items</value></data>
+  <data xml:space="preserve" name="StartCompanionTip"><value>Start Companion HTTP listener</value></data>
+  <data xml:space="preserve" name="StopCompanionTip"><value>Stop Companion HTTP listener</value></data>
 </root>

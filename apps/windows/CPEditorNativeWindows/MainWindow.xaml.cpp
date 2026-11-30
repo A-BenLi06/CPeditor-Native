@@ -68,7 +68,6 @@ MainWindow::MainWindow() {
     if (!recovery_idle_) throw_last_error();
     auto const app_title = strings_.get(UiStrings::app_title);
     Title(app_title);
-    TitleBarCaptionText().Text(app_title);
     AppWindow().Resize(Windows::Graphics::SizeInt32{1360, 860});
     InitializeBackdropAndTitleBar();
 
@@ -79,7 +78,6 @@ MainWindow::MainWindow() {
     CompanionPendingBadge().Visibility(Visibility::Collapsed);
     TestCasesHeaderText().Text(strings_.get(L"TestCasesTitle"));
     OutdatedBadgeText().Text(strings_.get(L"OutdatedBadge"));
-    CheckerPrefixText().Text(strings_.get(L"CheckerModePrefix"));
     CompanionPaneTitle().Text(strings_.get(L"CompanionInboxTitle"));
     CompanionFilterAllItem().Text(strings_.get(L"CompanionFilterAllLabel"));
     CompanionFilterPendingItem().Text(strings_.get(L"CompanionPending"));
@@ -93,8 +91,11 @@ MainWindow::MainWindow() {
     MenuEnableAllSamplesItem().Text(strings_.get(L"EnableAllSamples"));
     MenuDisableAllSamplesItem().Text(strings_.get(L"DisableAllSamples"));
     MenuRemoveDisabledSamplesItem().Text(strings_.get(L"RemoveDisabledSamples"));
+    MenuCollapsePassedItem().Text(strings_.get(L"CollapsePassedSamples"));
+    MenuExpandAllSamplesItem().Text(strings_.get(L"ExpandAllSamples"));
     UseAllOutputsItem().Text(strings_.get(L"UseAllOutputsAsExpected"));
     DeleteAllSamplesItem().Text(strings_.get(L"DeleteAllSamples"));
+    StatusAutoPairButton().Content(box_value(strings_.get(L"StatusBarAutoPairOn")));
     StatusWrapButton().Content(box_value(strings_.get(L"StatusBarWrapOff")));
     SummaryBadgeText().Text(L"0/0");
 
@@ -104,9 +105,21 @@ MainWindow::MainWindow() {
     ToolTipService::SetToolTip(CompanionToggleButton(), box_value(strings_.get(L"CompanionTip")));
     ToolTipService::SetToolTip(SettingsButton(), box_value(strings_.get(L"SettingsTip")));
     ToolTipService::SetToolTip(InspectorToggleButton(), box_value(strings_.get(L"ToggleInspectorTip")));
+    ToolTipService::SetToolTip(CheckerMenuButton(), box_value(strings_.get(L"CheckerTooltip")));
     ToolTipService::SetToolTip(AddTestButton(), box_value(strings_.get(L"AddSampleTip")));
     ToolTipService::SetToolTip(MoreSamplesButton(), box_value(strings_.get(L"MoreSamplesTip")));
     ToolTipService::SetToolTip(ToolchainMissingButton(), box_value(strings_.get(L"ToolchainMissingTip")));
+    ToolTipService::SetToolTip(StatusAutoPairButton(), box_value(strings_.get(L"StatusBarAutoPairTip")));
+    ToolTipService::SetToolTip(StatusWrapButton(), box_value(strings_.get(L"StatusBarWrapTip")));
+    ToolTipService::SetToolTip(StatusEditorOnlyButton(), box_value(strings_.get(L"StatusBarEditorOnlyTip")));
+    ToolTipService::SetToolTip(StatusSplitButton(), box_value(strings_.get(L"StatusBarSplitTip")));
+    ToolTipService::SetToolTip(StatusTestsOnlyButton(), box_value(strings_.get(L"StatusBarTestsOnlyTip")));
+    ToolTipService::SetToolTip(ImportCompanionButton(), box_value(strings_.get(L"ImportCompanionTip")));
+    ToolTipService::SetToolTip(RefreshCompanionButton(), box_value(strings_.get(L"RefreshCompanionTip")));
+    ToolTipService::SetToolTip(MoreCompanionButton(), box_value(strings_.get(L"MoreCompanionTip")));
+    ToolTipService::SetToolTip(StartCompanionButton(), box_value(strings_.get(L"StartCompanionTip")));
+    ToolTipService::SetToolTip(StopCompanionButton(), box_value(strings_.get(L"StopCompanionTip")));
+    UpdateLayoutModeButtons();
 
     if (auto split_protected = SplitHandle().try_as<Microsoft::UI::Xaml::IUIElementProtected>()) {
         split_protected.ProtectedCursor(InputSystemCursor::Create(InputSystemCursorShape::SizeWestEast));
@@ -560,6 +573,23 @@ void MainWindow::AnimateCopyButtonSuccess(Button const& button) {
     holder->Start();
 }
 
+void MainWindow::UpdateLayoutModeButtons() {
+    auto const active_bg = Application::Current().Resources().Lookup(box_value(L"SubtleFillColorSecondaryBrush")).as<Brush>();
+    auto const active_fg = Application::Current().Resources().Lookup(box_value(L"AccentTextFillColorPrimaryBrush")).as<Brush>();
+    auto const inactive_fg = Application::Current().Resources().Lookup(box_value(L"TextFillColorSecondaryBrush")).as<Brush>();
+    auto const transparent_bg = SolidColorBrush{Microsoft::UI::Colors::Transparent()};
+
+    auto apply = [&](Button const& btn, bool active) {
+        btn.Background(active ? active_bg : transparent_bg);
+        if (auto icon = btn.Content().try_as<FontIcon>()) {
+            icon.Foreground(active ? active_fg : inactive_fg);
+        }
+    };
+    apply(StatusEditorOnlyButton(), view_mode_ == ViewMode::EditorOnly);
+    apply(StatusSplitButton(), view_mode_ == ViewMode::Split);
+    apply(StatusTestsOnlyButton(), view_mode_ == ViewMode::TestsOnly);
+}
+
 void MainWindow::SetViewMode(ViewMode mode) {
     ViewMode const previous = view_mode_;
     view_mode_ = mode;
@@ -581,8 +611,8 @@ void MainWindow::SetViewMode(ViewMode mode) {
         LeftColumn().MinWidth(300); RightColumn().MinWidth(360);
         SplitterColumn().Width(GridLength{7, GridUnitType::Pixel});
         SplitHandle().Visibility(Visibility::Visible);
-        double const desired = split_left_width_ > 0.0 ? split_left_width_ : 510.0;
-        double const max_right = total_width > 667.0 ? std::min(720.0, total_width - 307.0) : 510.0;
+        double const desired = split_left_width_ > 0.0 ? split_left_width_ : 520.0;
+        double const max_right = total_width > 667.0 ? std::min(760.0, total_width - 307.0) : 520.0;
         double const clamped = std::clamp(desired, 360.0, std::max(360.0, max_right));
         LeftColumn().Width(GridLength{1, GridUnitType::Star});
         RightColumn().Width(GridLength{clamped, GridUnitType::Pixel});
@@ -590,6 +620,8 @@ void MainWindow::SetViewMode(ViewMode mode) {
     updating_ui_ = true;
     InspectorToggleButton().IsChecked(mode != ViewMode::EditorOnly);
     updating_ui_ = false;
+    UpdateLayoutModeButtons();
+    UpdateControls();
     if (!initializing_ && previous == ViewMode::EditorOnly && mode != ViewMode::EditorOnly) {
         AnimateSlideFadeIn(RightPane(), 28.0f, 0.0f, 220);
     }
@@ -611,6 +643,7 @@ void MainWindow::ToggleCompanionPane_Click(IInspectable const&, RoutedEventArgs 
     TestsPane().Visibility(companion_pane_open_ ? Visibility::Collapsed : Visibility::Visible);
     CompanionPane().Visibility(companion_pane_open_ ? Visibility::Visible : Visibility::Collapsed);
     if (companion_pane_open_ && view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
+    UpdateControls();
     if (!initializing_) {
         if (companion_pane_open_) AnimateSlideFadeIn(CompanionPane(), 20.0f, 0.0f, 200);
         else AnimateSlideFadeIn(TestsPane(), -20.0f, 0.0f, 200);
@@ -633,7 +666,7 @@ void MainWindow::SplitHandle_PointerPressed(IInspectable const&, PointerRoutedEv
 void MainWindow::SplitHandle_PointerMoved(IInspectable const&, PointerRoutedEventArgs const& args) {
     if (!split_drag_active_ || view_mode_ != ViewMode::Split) return;
     double const total = WorkspaceSplit().ActualWidth();
-    double const max_right = total > 667.0 ? std::min(720.0, total - 307.0) : 360.0;
+    double const max_right = total > 667.0 ? std::min(760.0, total - 307.0) : 360.0;
     double const delta = args.GetCurrentPoint(WorkspaceSplit()).Position().X - split_drag_start_x_;
     double const next = std::clamp(split_drag_start_left_width_ - delta, 360.0, std::max(360.0, max_right));
     split_left_width_ = next;
@@ -754,8 +787,8 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     document->control.IsEnabled(false); document->control.Visibility(Visibility::Collapsed);
     document->test_view.Visibility(Visibility::Collapsed);
     document->test_view.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-    document->test_panel.Padding(Thickness{12, 10, 12, 14});
-    document->test_panel.Spacing(10);
+    document->test_panel.Padding(Thickness{10, 8, 10, 12});
+    document->test_panel.Spacing(8);
     TransitionCollection test_transitions;
     test_transitions.Append(AddDeleteThemeTransition{});
     test_transitions.Append(RepositionThemeTransition{});
@@ -1109,7 +1142,6 @@ void MainWindow::UpdateDocument(std::shared_ptr<Document> const& document) {
     hstring const win_title{UiStrings::format(strings_.get(UiStrings::window_title_format), {
         std::wstring{strings_.get(UiStrings::app_title)}, name, dirty ? std::wstring{strings_.get(UiStrings::unsaved_suffix)} : L""})};
     Title(win_title);
-    TitleBarCaptionText().Text(win_title);
 
     StatusLanguageText().Text(strings_.get(configuration_.by_id(document->profile).label_resource));
     StatusEncodingText().Text(strings_.get(document->utf8_bom ? L"StatusBarEncodingBom" : L"StatusBarEncodingUtf8"));
@@ -1265,6 +1297,8 @@ void MainWindow::UpdateControls() {
     SummaryProgressRing().Visibility(running_active ? Visibility::Visible : Visibility::Collapsed);
     TopRunRing().IsActive(running_active);
 
+    bool const show_contextual_commands = (view_mode_ == ViewMode::EditorOnly) || companion_pane_open_;
+    Commands().Visibility(show_contextual_commands ? Visibility::Visible : Visibility::Collapsed);
     TopCompileButton().Visibility(compiled_tc && !running_active ? Visibility::Visible : Visibility::Collapsed);
     TopCompileButton().IsEnabled(can_run_base && compiled_tc);
     TopRunButton().Visibility(!running_active ? Visibility::Visible : Visibility::Collapsed);
@@ -1310,12 +1344,18 @@ void MainWindow::UpdateControls() {
     bool const has_tests = document && !document->tests.empty();
     bool const has_disabled = document && std::any_of(document->tests.begin(), document->tests.end(),
         [](auto const& t) { return !t->enabled_value; });
+    bool const has_collapsed = document && std::any_of(document->tests.begin(), document->tests.end(),
+        [](auto const& t) { return t->collapsed; });
+    bool const has_passed = document && document->result && std::any_of(document->result->tests.begin(), document->result->tests.end(),
+        [](auto const& r) { return r.verdict == "AC"; });
     MenuEnableAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
     MenuDisableAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
     MenuRemoveDisabledSamplesItem().IsEnabled(metadata_mutable && has_disabled);
+    MenuCollapsePassedItem().IsEnabled(has_tests && has_passed);
+    MenuExpandAllSamplesItem().IsEnabled(has_tests && has_collapsed);
     UseAllOutputsItem().IsEnabled(metadata_mutable && has_tests && document && IsResultCurrent(document));
     DeleteAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
-    MoreSamplesButton().IsEnabled(metadata_mutable && has_tests);
+    MoreSamplesButton().IsEnabled(initialized_ && !shutting_down_ && has_tests);
 
     UpdateRecoveryControls();
     UpdateCompanionControls();

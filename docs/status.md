@@ -1,11 +1,11 @@
 # 实施状态与证据
 
-更新时间：2026-11-29T23:16:20.4922444+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
+更新时间：2026-11-30T10:41:59.2528944+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
 
 | 阶段 | 状态 | 当前证据与剩余工作 |
 | --- | --- | --- |
 | 设计与源码研究 | 已完成当前基线 | 中文设计文档、固定 CP Editor 子模块与源码引用；实现中如需调整会继续更新 |
-| M0 原生编辑器 | 进行中 | macOS 端（27.0.1 arm64 / Xcode 27.2）已升级 Xcode 风格全高 `.inspector`、Liquid Glass 拖动排序胶囊标签栏、单按钮切换与圆角测试卡片并修复 CE `CompilerOutputBanner` 渲染空白缺陷，核验 Release Swift **114/114**、Core **17/17** 与新版 6 场景真机截图（`docs/screenshots/`）。Windows 10 22H2 专业工作站版（19045 / SKU 161 x64，VS 2026 Build Tools v145）已完成参考 `v0.1.1` 的 WinUI 3 / Fluent 原生控件与 Composition 动效升级：集成定制标题栏与 `Mica`/`DesktopAcrylic` 背景、Native `AnimatedSettingsVisualSource`、`InfoBadge`、`Expander`、`ProgressBar`/`ProgressRing`、`RadioButtons`、`NumberBox`、`InfoBar`、分栏与面板/设置页显式与隐式过渡动效、悬浮复制 Toast，并继续保持 Debug x64 全量测试与 Release x64 构建部署启动通过（`deploymentCompleted: true`、`activationRequested: true`、0 警告 0 错误、0 崩溃稳定运行）。交互式桌面人工视觉／中文 IME 候选／DPI／UU 远程与整应用性能仍待验收 |
+| M0 原生编辑器 | 进行中 | macOS 端（27.0.1 arm64 / Xcode 27.2）已升级 Xcode 风格全高 `.inspector`、Liquid Glass 拖动排序胶囊标签栏、单按钮切换与圆角测试卡片并修复 CE `CompilerOutputBanner` 渲染空白缺陷，核验 Release Swift **114/114**、Core **17/17** 与新版 6 场景真机截图（`docs/screenshots/`）。Windows 10 22H2 专业工作站版（19045 / SKU 161 x64，VS 2026 Build Tools v145）已完成面向高空间利用率与 WinUI 3 / Fluent 2 规范的 4 区窗口布局重构：原生 `TabView` 集成至窗口标题栏（`TabStripHeader` + 专用拖曳区 `AppTitleBarDragArea`）、单行统一菜单与条件式上下文快速运行栏、2 行紧凑全高 Inspector 头部、零横向滚动可折叠样例卡片与全宽交互式底栏（含三态视图图标与 `Pair`/`Wrap` 快捷切换），同步保留 `Mica`/`DesktopAcrylic` 材质、原生 `AnimatedSettingsVisualSource`/`InfoBadge`/`Expander`/`ProgressBar`/`RadioButtons`/`NumberBox`/`InfoBar` 与 Composition 过渡动效；Debug x64 全量测试与 Release x64 构建部署启动（`deploymentCompleted: true`、`activationRequested: true`、0 警告 0 错误、0 崩溃稳定运行）均已通过。交互式桌面人工视觉／中文 IME 候选／DPI／UU 远程与整应用性能仍待验收 |
 | M1 可移植 Core | 进行中 | Qt-free C++20 领域、原生进程、文件事务、会话恢复、外部 checker、批量服务（含 `compile_only` / `run_only` 模式）、JobRegistry、Companion 纯解码器与 ABI 1 已实现；macOS（普通、Release、ASan/UBSan）与 Windows 10 22H2（Debug/Release x64）均通过 Core CTest **17/17**（将 MSVC Debug 检查迭代器下 `companion_api` 超时上调至 90s）与 CLI/桥接验证 |
 | M2–M4 原生功能链路/互操作 | 进行中 | macOS C ABI actor、原生测试面板、编译/运行分离、会话恢复、标签顺序持久化、协调保存与关闭、外部 checker、Companion 收件箱、MAX 精确恢复与跨标签结果归属已接入并核验。Windows 端多标签、committed 快照、C ABI Compile/Run/Cancel、artifact 复用、Output 先行测试区、外部 checker、原生设置、会话恢复及 Companion 收件箱/回环监听已接入并通过 `core-adapter-tests`、`session-tests`、`companion-tests`、`committed-text-tests` 与真机 Debug 启动；交互式窗口功能实测与 IME 闭环待执行 |
 | M5 高级服务 | 未完成 | 外部 checker 已接入 Core／C ABI／CLI、macOS 与 Windows 原生配置/诊断面板；LSP、格式化、终端、压力/交互判题和提交适配器尚未完成 |
@@ -16,6 +16,11 @@
 macOS 执行主机：macOS 27.0.1 arm64，Xcode 27.2，Swift 6.4.2，Apple Clang 21，CMake 4.4.3，Homebrew GCC 15.2.0_1（`/opt/homebrew/bin/g++-15`）。Windows 执行主机：Windows 10 22H2 专业工作站版（19045 / SKU 161 x64），PowerShell 7.7.0，VS 2026 Build Tools（18.6.3 / v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`），已在补齐 WinUI C++ 工具组件后完整通过 Debug 部署启动与 Release 构建；因命令运行环境位于隔离桌面 `WinSta0\exebox-*`，无法跨桌面截取 `WinSta0\Default` 交互窗口截图，交互界面、中文 IME 与高 DPI 验收仍需在交互桌面手动完成。
 
 ## 本轮可复核证据
+
+- **Windows 10 22H2 WinUI 3 4 区高密度窗口排布重构**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
+  - **窗口纵向/横向减冗余重构**：将 `TabView` 迁入自定义标题栏 `Grid.Row="0"`（配置 `TabStripHeader` 徽章与 `TabStripFooter` 拖曳区），并收紧 `TabViewHeaderPadding` / `MenuBarItemButtonPadding` 主题度量；在分栏且 TestsInspector 可见时自动收起顶部重复 `Commands` 快速运行条；将右栏头部压缩为 2 行（`Checker` 下拉菜单并入标题行），并增加 `520px` 默认右栏宽。
+  - **高密度可折叠样例与交互底栏**：样例卡片新增单卡折叠开关及 `Collapse passed`/`Expand all` 菜单，将三列 `MinWidth` 调至 `148px`（默认 `520px` 分栏无横向滚动条）且 `TextBox` `MinHeight` 调至 `72px`；精简 `CompanionPane` 为 2 行头部图标栏并自动隐藏空闲 `CompanionNotice`；全宽 28px 底栏集中展示光标/字节状态、`Pair`/`Wrap` 快捷按钮与 `EditorOnly`/`Split`/`TestsOnly` 高亮视图切换图标。
+  - **验证与实机运行**：执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`（`automatedPassed: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**）；Release 进程 `PID 30448`（`0.1.1.0`）持续稳定响应且 `0` 崩溃。
 
 - **Windows 10 22H2 WinUI 3 原生控件全量升级与 Fluent 2 硬件加速动效**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
   - **窗口定制与材质**：接入 `ExtendsContentIntoTitleBar(true)` + 独立拖曳区 `AppTitleBarDragArea`、自适应主题标题栏按钮配色与 `MicaBackdrop`/`DesktopAcrylicBackdrop` 回退。

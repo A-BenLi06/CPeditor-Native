@@ -215,13 +215,13 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     root_grid.Children().Append(stripe);
 
     StackPanel section_body;
-    section_body.Padding(Thickness{10, 10, 12, 12});
-    section_body.Spacing(8);
+    section_body.Padding(Thickness{8, 7, 10, 9});
+    section_body.Spacing(6);
     Grid::SetColumn(section_body, 1);
     root_grid.Children().Append(section_body);
     outer.Child(root_grid);
 
-    // Header row: CheckBox + Sample #N + Verdict Pill + Elapsed + Icon Actions
+    // Header row: Collapse Chevron + CheckBox + Sample #N + Verdict Pill + Elapsed + Icon Actions
     Grid header_row;
     ColumnDefinition hc0, hc1;
     hc0.Width(GridLength{1, GridUnitType::Star});
@@ -231,8 +231,19 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     StackPanel left_hdr;
     left_hdr.Orientation(Orientation::Horizontal);
-    left_hdr.Spacing(8);
+    left_hdr.Spacing(6);
     left_hdr.VerticalAlignment(VerticalAlignment::Center);
+
+    Button collapse_btn;
+    collapse_btn.Style(lookup_style(L"FluentIconButtonStyle"));
+    collapse_btn.Width(22);
+    collapse_btn.Height(22);
+    collapse_btn.Padding(Thickness{0});
+    FontIcon collapse_chevron;
+    collapse_chevron.Glyph(L"\xE70D");
+    collapse_chevron.FontSize(10);
+    collapse_btn.Content(collapse_chevron);
+    ToolTipService::SetToolTip(collapse_btn, box_value(strings_.get(L"CollapseSampleTip")));
 
     CheckBox enabled_box;
     enabled_box.MinWidth(0);
@@ -265,6 +276,7 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     elapsed_text.Opacity(0.72);
     elapsed_text.VerticalAlignment(VerticalAlignment::Center);
 
+    left_hdr.Children().Append(collapse_btn);
     left_hdr.Children().Append(enabled_box);
     left_hdr.Children().Append(title);
     left_hdr.Children().Append(verdict_badge);
@@ -289,17 +301,20 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     header_row.Children().Append(right_hdr);
     section_body.Children().Append(header_row);
 
-    // 3-column horizontal-scroll grid: Input -> Output -> Expected Output
+    // Collapsible Body Host: 3-column grid (fits cleanly without horizontal scrollbar at 520px) + inline diagnostics
+    StackPanel body_host;
+    body_host.Spacing(6);
+
     ScrollViewer hscroll;
     hscroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Auto);
     hscroll.VerticalScrollBarVisibility(ScrollBarVisibility::Disabled);
 
     Grid tri_grid;
-    tri_grid.ColumnSpacing(8);
+    tri_grid.ColumnSpacing(6);
     for (int i = 0; i < 3; ++i) {
         ColumnDefinition cd;
         cd.Width(GridLength{1, GridUnitType::Star});
-        cd.MinWidth(220);
+        cd.MinWidth(148);
         tri_grid.ColumnDefinitions().Append(cd);
     }
 
@@ -328,14 +343,14 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     // Column 0: Input
     TextBlock input_bytes_lbl;
     input_bytes_lbl.Text(hstring{UiStrings::format(strings_.get(L"BytesBadgeFormat"), {std::to_wstring(test->input_bytes.size())})});
-    auto copy_in_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 22);
+    auto copy_in_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 20);
     TextBox input_box;
     input_box.AcceptsReturn(true);
     input_box.TextWrapping(TextWrapping::NoWrap);
     input_box.FontFamily(mono_font);
     input_box.FontSize(12);
-    input_box.MinHeight(112);
-    input_box.MaxHeight(224);
+    input_box.MinHeight(72);
+    input_box.MaxHeight(200);
     input_box.BorderThickness(Thickness{0});
     input_box.Text(test->input_binary ? RenderBytes(test->input_bytes) : to_hstring(test->input_bytes));
     input_box.IsReadOnly(test->input_binary);
@@ -347,14 +362,14 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     // Column 1: Output
     TextBlock output_bytes_lbl;
     output_bytes_lbl.Text(hstring{UiStrings::format(strings_.get(L"BytesBadgeFormat"), {L"0"})});
-    auto copy_out_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 22);
+    auto copy_out_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 20);
     TextBox output_box;
     output_box.AcceptsReturn(true);
     output_box.TextWrapping(TextWrapping::NoWrap);
     output_box.FontFamily(mono_font);
     output_box.FontSize(12);
-    output_box.MinHeight(112);
-    output_box.MaxHeight(224);
+    output_box.MinHeight(72);
+    output_box.MaxHeight(200);
     output_box.BorderThickness(Thickness{0});
     output_box.IsReadOnly(true);
     auto output_hdr = make_column_header(strings_.get(L"TestOutput"), output_bytes_lbl, copy_out_btn);
@@ -362,19 +377,19 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     Grid::SetColumn(output_cell, 1);
     tri_grid.Children().Append(output_cell);
 
-    // Column 2: Expected Output
+    // Column 2: Expected
     TextBlock expected_bytes_lbl;
     expected_bytes_lbl.Text(hstring{UiStrings::format(strings_.get(L"BytesBadgeFormat"), {std::to_wstring(test->expected_bytes.size())})});
     StackPanel exp_actions;
     exp_actions.Orientation(Orientation::Horizontal);
-    exp_actions.Spacing(4);
+    exp_actions.Spacing(2);
     exp_actions.VerticalAlignment(VerticalAlignment::Center);
     CheckBox has_expected_box;
-    has_expected_box.Content(box_value(strings_.get(L"HasExpected")));
     has_expected_box.MinWidth(0);
-    has_expected_box.FontSize(11);
+    has_expected_box.Padding(Thickness{0});
+    ToolTipService::SetToolTip(has_expected_box, box_value(strings_.get(L"CompareExpectedTip")));
     set_checked(has_expected_box, test->has_expected_value);
-    auto copy_exp_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 22);
+    auto copy_exp_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 20);
     exp_actions.Children().Append(has_expected_box);
     exp_actions.Children().Append(copy_exp_btn);
     TextBox expected_box;
@@ -382,18 +397,18 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     expected_box.TextWrapping(TextWrapping::NoWrap);
     expected_box.FontFamily(mono_font);
     expected_box.FontSize(12);
-    expected_box.MinHeight(112);
-    expected_box.MaxHeight(224);
+    expected_box.MinHeight(72);
+    expected_box.MaxHeight(200);
     expected_box.BorderThickness(Thickness{0});
     expected_box.Text(test->expected_binary ? RenderBytes(test->expected_bytes) : to_hstring(test->expected_bytes));
     expected_box.IsReadOnly(test->expected_binary);
-    auto expected_hdr = make_column_header(strings_.get(test->expected_binary ? L"BinaryTestExpected" : L"TestExpected"), expected_bytes_lbl, exp_actions);
+    auto expected_hdr = make_column_header(strings_.get(test->expected_binary ? L"BinaryTestExpected" : L"ExpectedShortTitle"), expected_bytes_lbl, exp_actions);
     auto expected_cell = make_cell_shell(expected_hdr, expected_box);
     Grid::SetColumn(expected_cell, 2);
     tri_grid.Children().Append(expected_cell);
 
     hscroll.Content(tri_grid);
-    section_body.Children().Append(hscroll);
+    body_host.Children().Append(hscroll);
 
     // Gated inline diagnostics (hidden unless stderr/truncation/detail/checker present)
     Border diag_panel;
@@ -407,7 +422,8 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     diag_text.TextWrapping(TextWrapping::Wrap);
     diag_text.IsTextSelectionEnabled(true);
     diag_panel.Child(diag_text);
-    section_body.Children().Append(diag_panel);
+    body_host.Children().Append(diag_panel);
+    section_body.Children().Append(body_host);
 
     test->container = outer;
     test->stripe = stripe;
@@ -420,6 +436,9 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     test->use_output = use_output_btn;
     test->duplicate_btn = dup_btn;
     test->remove = remove_btn;
+    test->collapse_btn = collapse_btn;
+    test->collapse_chevron = collapse_chevron;
+    test->body_host = body_host;
     test->input_bytes_label = input_bytes_lbl;
     test->output_bytes_label = output_bytes_lbl;
     test->expected_bytes_label = expected_bytes_lbl;
@@ -474,6 +493,17 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     test->has_expected.Checked(changed);
     test->has_expected.Unchecked(changed);
 
+    collapse_btn.Click([weak, weak_document, weak_test](auto const&, auto const&) {
+        if (auto self = weak.get()) if (auto value = weak_document.lock()) if (auto item = weak_test.lock()) {
+            item->collapsed = !item->collapsed;
+            item->body_host.Visibility(item->collapsed ? Visibility::Collapsed : Visibility::Visible);
+            item->collapse_chevron.Glyph(item->collapsed ? L"\xE76C" : L"\xE70D");
+            if (!item->collapsed) {
+                self->AnimateSlideFadeIn(item->body_host, 0.0f, -6.0f, 150);
+            }
+            self->UpdateControls();
+        }
+    });
     copy_in_btn.Click([weak, weak_test, copy_in_btn](auto const&, auto const&) {
         if (auto self = weak.get()) if (auto item = weak_test.lock()) {
             self->CopyTextToClipboard(item->input.Text());
@@ -593,6 +623,41 @@ void MainWindow::RemoveDisabledSamples_Click(IInspectable const&, RoutedEventArg
         RefreshTestHeaders(document);
         TestsChanged(document);
     }
+}
+
+void MainWindow::CollapsePassedSamples_Click(IInspectable const&, RoutedEventArgs const&) {
+    auto document = CurrentDocument();
+    if (!document || !document->result) return;
+    bool changed = false;
+    for (auto const& test : document->tests) {
+        auto const it = std::find_if(document->result->tests.begin(), document->result->tests.end(),
+            [&](auto const& r) { return r.id == test->id; });
+        if (it != document->result->tests.end() && it->verdict == "AC" && !test->collapsed) {
+            test->collapsed = true;
+            if (test->body_host) test->body_host.Visibility(Visibility::Collapsed);
+            if (test->collapse_chevron) test->collapse_chevron.Glyph(L"\xE76C");
+            changed = true;
+        }
+    }
+    if (changed) UpdateControls();
+}
+
+void MainWindow::ExpandAllSamples_Click(IInspectable const&, RoutedEventArgs const&) {
+    auto document = CurrentDocument();
+    if (!document) return;
+    bool changed = false;
+    for (auto const& test : document->tests) {
+        if (test->collapsed) {
+            test->collapsed = false;
+            if (test->body_host) {
+                test->body_host.Visibility(Visibility::Visible);
+                AnimateSlideFadeIn(test->body_host, 0.0f, -6.0f, 150);
+            }
+            if (test->collapse_chevron) test->collapse_chevron.Glyph(L"\xE70D");
+            changed = true;
+        }
+    }
+    if (changed) UpdateControls();
 }
 
 fire_and_forget MainWindow::UseAllOutputs_Click(IInspectable const&, RoutedEventArgs const&) {

@@ -59,6 +59,7 @@ void MainWindow::ApplyWorkspaceUiPreferences() {
     MenuAutoPairItem().IsChecked(ui_preferences_.auto_pair);
     updating_ui_ = false;
     StatusWrapButton().Content(box_value(strings_.get(ui_preferences_.word_wrap ? L"StatusBarWrapOn" : L"StatusBarWrapOff")));
+    StatusAutoPairButton().Content(box_value(strings_.get(ui_preferences_.auto_pair ? L"StatusBarAutoPairOn" : L"StatusBarAutoPairOff")));
     if (auto doc = CurrentDocument()) {
         UpdateDocument(doc);
         UpdateCheckerMenuState(doc);

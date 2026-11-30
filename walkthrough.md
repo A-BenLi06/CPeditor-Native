@@ -797,3 +797,23 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
   - **Release x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`）**：退出码 `0`，`automatedPassed: true`、`appBuildCompleted: true`、`deploymentCompleted: true`、`activationRequested: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
   - **实机驻留核验**：Release 包 `CPEditorNative.Windows.M0`（`0.1.1.0` / `X64`）在 `out\windows\x64\Release\layout` 激活并稳定运行（`PID 28832`，间隔复查 `Responding=True`，加载 `Microsoft.UI.Xaml.dll`、`Microsoft.UI.Windowing.Core.dll`、`Microsoft.UI.Xaml.Controls.dll`、`WinUIEditor.dll`、`Microsoft.UI.Composition.OSSupport.dll`、`Microsoft.UI.Windowing.dll`，`Application` 日志 `1000`/`1001` 崩溃事件数为 **0**）；窗口已保留运行供交互桌面目视验收。
   - **基线与版本核对**：`references/cpeditor`（`-77e563b4`）、`third_party/WinUIEdit`（`d9f60dbca`）与 `third_party/json` 均保持干净未修改，版本号保持 `0.1.1`。
+
+
+## 2026-11-30T10:41:59.2528944+08:00 — 重构 Windows WinUI 3 窗口排布与空间利用率
+
+- **设计思路与主要改动**：
+  - **紧凑主题度量与本地化资源（`App.xaml`、`Strings/en-US/Resources.resw`）**：覆写 `TabViewHeaderPadding`（`0,6,0,0`）、`TabViewItemMaxWidth`（`200`）、`TabViewItemMinWidth`（`110`）、`MenuBarItemButtonPadding`（`8,3,8,3`）与 `MenuBarItemMargin`（`1,2,1,2`）压缩 Chrome 占位，新增 `FluentStatusButtonStyle` 并补充状态栏 `Pair`/`Wrap`/三态视图、样例折叠与 Companion 图标按钮本地化文案与 Tooltip。
+  - **4 区高密度窗口排布（`MainWindow.xaml`、`MainWindow.xaml.h`、`MainWindow.xaml.cpp`）**：
+    - **Row 0 原生 `TabView` 标题栏**：将 `TabView` 融入窗口顶部标题栏，`TabStripHeader` 放置应用徽章，`TabStripFooter` 承载居中空白拖曳区 `AppTitleBarDragArea` 与 `TitleBarRightInsetSpacer`（移除多余通栏窗口标题行，显著释放代码区与右栏纵深）。
+    - **Row 1 单行统一菜单与上下文命令条**：左侧为紧凑 `MenuBar`；居中聚合语言/工具链、缺失提示与**上下文条件式 `Commands` 快速运行条**（仅在 `EditorOnly` 或开启 `CompanionPane` 时显现，标准分栏不与右栏操作条重复）；右侧集中摆放 Companion 徽章、Inspector 切换按钮与 `AnimatedIcon` 设置按钮。
+    - **Row 2 全高 `WorkspaceSplit`**：左列专注编辑画布（仅含 `RecoveryInfoBar` 与不透明 `EditorDeck`）；右栏 `TestsPane` 将 `Checker` `DropDownButton` 移入 `Test Cases` 标题行右侧与 `+`/`⋯` 并排，头部由 3 行压减至 2 行（保留 `ProgressBar` 与 `ProgressRing`）；同步把默认分栏宽调至 `520px`（上限 `760px`），并将 Companion 头部操作按钮改为紧凑图标条且在空闲时自动折叠 `CompanionNotice`（`MainWindow.Companion.cpp`）。
+    - **Row 3 28px 全宽交互底栏**：横跨全窗展示语言/光标/编码/字节、`Status` 提示、运行中 Companion 端口、可点击 `StatusAutoPairButton`/`StatusWrapButton` 与 `StatusEditorOnlyButton`/`StatusSplitButton`/`StatusTestsOnlyButton`（通过 `UpdateLayoutModeButtons()` 实时高亮当前视图图标）。
+  - **零横向滚动与可折叠样例卡片（`MainWindow.Tests.cpp`）**：
+    - 为每个样例卡片增加独立折叠/展开 chevron 按钮与平滑下拉显现动效（`body_host` + `AnimateSlideFadeIn`），在 `MoreSamplesButton` 菜单新增 `Collapse passed (AC) samples` 与 `Expand all samples`；
+    - 将 `Input` | `Output` | `Expected` 三列 `MinWidth` 设为 `148px`、`ColumnSpacing=6`、`MinHeight=72px`，默认 `520px` 宽分栏下三栏同屏无横向滚动条且垂直密度大幅提升。
+- **构建与实机验证（Windows 10 22H2 专业工作站版 x64）**：
+  - 执行主机：`Microsoft Windows 10.0.19045`（SKU `161` / x64）、PowerShell `7.7.0`、VS 2026 Build Tools（v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`）。
+  - **Debug x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64`）**：退出码 `0`，`automatedPassed: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
+  - **Release x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`）**：退出码 `0`，`automatedPassed: true`、`appBuildCompleted: true`、`deploymentCompleted: true`、`activationRequested: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
+  - **实机驻留核验**：Release 包 `CPEditorNative.Windows.M0`（`0.1.1.0` / `X64`）在 `out\windows\x64\Release\layout` 激活并稳定运行（`PID 30448`，间隔复查 `Responding=True`，加载 `Microsoft.UI.Xaml.dll`、`Microsoft.UI.Windowing.Core.dll`、`Microsoft.UI.Xaml.Controls.dll`、`WinUIEditor.dll`、`Microsoft.UI.Composition.OSSupport.dll`、`Microsoft.UI.Windowing.dll`，`Application` 日志 `1000`/`1001` 崩溃事件数为 **0**）；窗口保留在桌面供交互目视验收。
+  - **基线与版本核对**：`references/cpeditor`（`-77e563b4`）、`third_party/WinUIEdit`（`d9f60dbca`）与 `third_party/json` 均保持干净未修改，版本号保持 `0.1.1`。

@@ -24,7 +24,7 @@ Border make_preview_card(hstring const& title, hstring const& input_label, hstri
     card.BorderThickness(Thickness{1});
     card.BorderBrush(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
     card.Background(Application::Current().Resources().Lookup(box_value(L"CardBackgroundFillColorDefaultBrush")).as<Brush>());
-    card.Padding(Thickness{12, 10, 12, 12});
+    card.Padding(Thickness{10, 8, 10, 10});
 
     StackPanel root;
     root.Spacing(6);
@@ -57,7 +57,7 @@ Border make_preview_card(hstring const& title, hstring const& input_label, hstri
         b.TextWrapping(TextWrapping::NoWrap);
         b.FontFamily(mono);
         b.FontSize(11);
-        b.MaxHeight(120);
+        b.MaxHeight(96);
         sp.Children().Append(l);
         sp.Children().Append(b);
         return sp;
@@ -175,7 +175,10 @@ void MainWindow::UpdateCompanionControls() {
         } catch (...) { may_apply = false; }
     }
     ApplyCompanionButton().IsEnabled(ready && may_apply && item && item->state == cpn::CompanionInboxState::pending);
-    CompanionNotice().Text(hstring{companion_notice_});
+    hstring const notice_text{companion_notice_};
+    bool const show_notice = !companion_notice_.empty() && companion_notice_ != std::wstring{strings_.get(L"CompanionReady")};
+    CompanionNotice().Text(notice_text);
+    CompanionNotice().Visibility(show_notice ? Visibility::Visible : Visibility::Collapsed);
     CompanionListenerStatus().Text(companion_listener_.running
         ? hstring{UiStrings::format(strings_.get(L"CompanionListenerFormat"), {std::to_wstring(companion_listener_.port)})}
         : CompanionStatus(companion_listener_.status.empty() ? "NotStarted" : companion_listener_.status,
