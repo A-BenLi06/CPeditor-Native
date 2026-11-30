@@ -1,13 +1,15 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
-#include <array>
+#include <winrt/Microsoft.UI.Xaml.Automation.h>
+#include <winrt/Microsoft.UI.Xaml.Automation.Peers.h>
 #include <algorithm>
-#include <limits>
+#include <array>
 #include <utility>
 
 using namespace winrt;
 using namespace Windows::Foundation;
 using namespace Microsoft::UI::Xaml;
+using namespace Microsoft::UI::Xaml::Automation;
 using namespace Microsoft::UI::Xaml::Controls;
 using namespace Microsoft::UI::Xaml::Media;
 using cpn::windows::CheckerModel;
@@ -28,15 +30,86 @@ std::uint64_t read_positive_timeout(NumberBox const& box) {
     }
     return static_cast<std::uint64_t>(std::llround(val));
 }
+Style settings_style(wchar_t const* key) {
+    return Application::Current().Resources().Lookup(box_value(key)).as<Style>();
+}
+TextBlock settings_text(hstring const& text, wchar_t const* style) {
+    TextBlock label;
+    label.Style(settings_style(style));
+    label.TextWrapping(TextWrapping::Wrap);
+    label.Text(text);
+    return label;
+}
 Border make_settings_card(UIElement const& child) {
     Border card;
-    card.CornerRadius(CornerRadius{8});
-    card.BorderThickness(Thickness{1});
-    card.BorderBrush(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
-    card.Background(Application::Current().Resources().Lookup(box_value(L"CardBackgroundFillColorDefaultBrush")).as<Brush>());
-    card.Padding(Thickness{16, 14, 16, 14});
+    card.Style(settings_style(L"SettingsCardStyle"));
     card.Child(child);
     return card;
+}
+ColumnDefinition settings_column(GridUnitType type) {
+    ColumnDefinition column;
+    column.Width(GridLength{1, type});
+    return column;
+}
+Border settings_row(hstring const& title, hstring const& description, wchar_t const* glyph, Control const& action) {
+    Grid row;
+    row.MinHeight(36);
+    row.ColumnSpacing(16);
+    row.ColumnDefinitions().Append(settings_column(GridUnitType::Auto));
+    row.ColumnDefinitions().Append(settings_column(GridUnitType::Star));
+    row.ColumnDefinitions().Append(settings_column(GridUnitType::Auto));
+    FontIcon icon;
+    icon.Glyph(glyph);
+    icon.FontSize(18);
+    icon.Width(22);
+    row.Children().Append(icon);
+
+    StackPanel label;
+    label.Spacing(3);
+    label.VerticalAlignment(VerticalAlignment::Center);
+    label.Children().Append(settings_text(title, L"BodyStrongTextBlockStyle"));
+    if (!description.empty()) label.Children().Append(settings_text(description, L"SettingsDescriptionStyle"));
+    Grid::SetColumn(label, 1);
+    row.Children().Append(label);
+
+    AutomationProperties::SetName(action, title);
+    action.VerticalAlignment(VerticalAlignment::Center);
+    Grid::SetColumn(action, 2);
+    row.Children().Append(action);
+    return make_settings_card(row);
+}
+Grid settings_page(StackPanel const& body, InfoBar const& feedback = nullptr, Button const& apply = nullptr) {
+    Grid page;
+    RowDefinition content_row, footer_row;
+    content_row.Height(GridLength{1, GridUnitType::Star});
+    footer_row.Height(GridLength{0, GridUnitType::Auto});
+    page.RowDefinitions().Append(content_row);
+    page.RowDefinitions().Append(footer_row);
+
+    body.Padding(Thickness{24, 8, 24, 24});
+    body.MaxWidth(1000);
+    ScrollViewer scroll;
+    scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
+    scroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
+    scroll.Content(body);
+    page.Children().Append(scroll);
+
+    if (apply) {
+        StackPanel actions;
+        actions.Padding(Thickness{24, 12, 24, 12});
+        actions.Spacing(8);
+        actions.MaxWidth(body.MaxWidth());
+        actions.Children().Append(feedback);
+        apply.HorizontalAlignment(HorizontalAlignment::Right);
+        actions.Children().Append(apply);
+
+        Border footer;
+        footer.Style(settings_style(L"SettingsFooterStyle"));
+        footer.Child(actions);
+        Grid::SetRow(footer, 1);
+        page.Children().Append(footer);
+    }
+    return page;
 }
 }
 
@@ -46,6 +119,7 @@ void MainWindow::ApplyWorkspaceUiPreferences() {
     else if (ui_preferences_.theme == "dark") requested = ElementTheme::Dark;
     if (Root().RequestedTheme() != requested) Root().RequestedTheme(requested);
     UpdateTitleBarTheme();
+    if (refresh_settings_) refresh_settings_();
 
     for (auto const& doc : documents_) {
         if (doc->adapter) {
@@ -113,202 +187,170 @@ void MainWindow::RebuildToolchainComboBox() {
     selecting_document_ = false;
 }
 
-IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
-    auto lifetime = get_strong();
-    if (!initialized_ || shutting_down_) co_return;
+bool MainWindow::SettingsEditable() const noexcept {
+    return initialized_ && !shutting_down_ && !busy_ && WorkspaceMutable();
+}
 
-    bool const can_mutate = WorkspaceMutable();
-    auto const mono = FontFamily{L"Cascadia Mono, Consolas, Courier New"};
-    const auto weak = get_weak();
+void MainWindow::SelectSettingsToolchain() {
+    if (!settings_toolchain_picker_) return;
+    auto const document = CurrentDocument();
+    if (!document) return;
+    auto const& choices = runner_configuration_.toolchains;
+    auto const match = std::find_if(choices.begin(), choices.end(),
+        [&](auto const& choice) { return choice.id == document->toolchain; });
+    if (match != choices.end()) {
+        settings_toolchain_picker_.SelectedIndex(static_cast<std::int32_t>(match - choices.begin()));
+    }
+}
 
-    StackPanel shell;
-    shell.MinWidth(680);
-    shell.Spacing(12);
+void MainWindow::ShowSettingsWindow(SettingsPage page) {
+    if (!initialized_ || shutting_down_) return;
 
-    SelectorBar nav_bar;
-    SelectorBarItem nav_general, nav_editor, nav_toolchains, nav_checker;
-    nav_general.Text(strings_.get(L"SettingsTabGeneral"));
-    nav_editor.Text(strings_.get(L"SettingsTabEditor"));
-    nav_toolchains.Text(strings_.get(L"SettingsTabToolchains"));
-    nav_bar.Items().Append(nav_general);
-    nav_bar.Items().Append(nav_editor);
-    nav_bar.Items().Append(nav_toolchains);
-    nav_checker.Text(strings_.get(L"SettingsTabChecker"));
-    nav_bar.Items().Append(nav_checker);
-    shell.Children().Append(nav_bar);
-
-    // Page 0: General
-    StackPanel general_panel;
-    general_panel.Spacing(10);
-
-    if (!can_mutate) {
-        InfoBar ro_bar;
-        ro_bar.IsOpen(true);
-        ro_bar.IsClosable(false);
-        ro_bar.Severity(InfoBarSeverity::Informational);
-        ro_bar.Message(strings_.get(L"SettingsReadOnlyHint"));
-        general_panel.Children().Append(ro_bar);
+    auto const index = static_cast<std::uint32_t>(page);
+    if (settings_window_) {
+        if (page == SettingsPage::Toolchains) SelectSettingsToolchain();
+        settings_navigation_.SelectedItem(settings_navigation_.MenuItems().GetAt(index));
+        settings_window_.Activate();
+        return;
     }
 
-    StackPanel appearance_group;
-    appearance_group.Spacing(12);
-    RadioButtons theme_radios;
-    theme_radios.Header(box_value(strings_.get(L"SettingsThemeLabel")));
-    theme_radios.MaxColumns(3);
-    theme_radios.IsEnabled(can_mutate);
-    theme_radios.Items().Append(box_value(strings_.get(L"SettingsThemeSystem")));
-    theme_radios.Items().Append(box_value(strings_.get(L"SettingsThemeLight")));
-    theme_radios.Items().Append(box_value(strings_.get(L"SettingsThemeDark")));
-    if (ui_preferences_.theme == "light") theme_radios.SelectedIndex(1);
-    else if (ui_preferences_.theme == "dark") theme_radios.SelectedIndex(2);
-    else theme_radios.SelectedIndex(0);
+    auto const mono = FontFamily{L"Cascadia Mono, Consolas, Courier New"};
+    auto const weak = get_weak();
+    auto const label = [this](wchar_t const* key) { return strings_.get(key); };
 
-    theme_radios.SelectionChanged([weak, theme_radios](auto const&, auto const&) {
-        if (auto self = weak.get(); self && self->WorkspaceMutable()) {
-            auto idx = theme_radios.SelectedIndex();
-            std::string next = idx == 1 ? "light" : (idx == 2 ? "dark" : "system");
-            if (next != self->ui_preferences_.theme) {
-                self->ui_preferences_.theme = std::move(next);
+    InfoBar read_only;
+    read_only.IsClosable(false);
+    read_only.Severity(InfoBarSeverity::Informational);
+
+    StackPanel general_panel;
+    general_panel.Spacing(8);
+    ComboBox theme_picker;
+    for (auto const* key : {L"SettingsThemeSystem", L"SettingsThemeLight", L"SettingsThemeDark"}) {
+        theme_picker.Items().Append(box_value(label(key)));
+    }
+    theme_picker.SelectionChanged([weak](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const idx = sender.as<ComboBox>().SelectedIndex();
+            if (idx < 0) return;
+            auto const* next = idx == 1 ? "light" : (idx == 2 ? "dark" : "system");
+            if (self->ui_preferences_.theme != next) {
+                self->ui_preferences_.theme = next;
                 self->ApplyWorkspaceUiPreferences();
                 self->ScheduleRecoverySave();
             }
         }
     });
-    appearance_group.Children().Append(theme_radios);
+    general_panel.Children().Append(settings_row(label(L"SettingsThemeLabel"),
+        label(L"SettingsAppearanceDescription"), L"\xE771", theme_picker));
 
+    StackPanel recovery;
+    recovery.Spacing(8);
+    recovery.Children().Append(settings_text(label(L"SettingsRecoveryLocation"), L"BodyStrongTextBlockStyle"));
+    recovery.Children().Append(settings_text(label(L"SettingsRecoveryDescription"), L"SettingsDescriptionStyle"));
     Grid recovery_row;
     recovery_row.ColumnSpacing(8);
-    ColumnDefinition rec_c0, rec_c1;
-    rec_c0.Width(GridLength{1, GridUnitType::Star});
-    rec_c1.Width(GridLength{0, GridUnitType::Auto});
-    recovery_row.ColumnDefinitions().Append(rec_c0);
-    recovery_row.ColumnDefinitions().Append(rec_c1);
-
+    recovery_row.ColumnDefinitions().Append(settings_column(GridUnitType::Star));
+    recovery_row.ColumnDefinitions().Append(settings_column(GridUnitType::Auto));
     TextBox recovery_path_box;
-    recovery_path_box.Header(box_value(strings_.get(L"SettingsRecoveryLocation")));
+    AutomationProperties::SetName(recovery_path_box, label(L"SettingsRecoveryLocation"));
     recovery_path_box.IsReadOnly(true);
-    recovery_path_box.Text(hstring{recovery_paths_.recovery_file.wstring()});
-    Grid::SetColumn(recovery_path_box, 0);
     recovery_row.Children().Append(recovery_path_box);
 
     Button copy_path_btn;
-    copy_path_btn.Style(Application::Current().Resources().Lookup(box_value(L"FluentIconButtonStyle")).as<Style>());
-    copy_path_btn.VerticalAlignment(VerticalAlignment::Bottom);
-    copy_path_btn.Width(32);
-    copy_path_btn.Height(32);
     FontIcon copy_path_icon;
     copy_path_icon.Glyph(L"\xE8C8");
-    copy_path_icon.FontSize(13);
+    copy_path_icon.FontSize(16);
     copy_path_btn.Content(copy_path_icon);
-    ToolTipService::SetToolTip(copy_path_btn, box_value(strings_.get(L"SettingsCopyPathTip")));
-    copy_path_btn.Click([weak, recovery_path_box, copy_path_btn](auto const&, auto const&) {
+    copy_path_btn.VerticalAlignment(VerticalAlignment::Center);
+    AutomationProperties::SetName(copy_path_btn, label(L"SettingsCopyPathTip"));
+    ToolTipService::SetToolTip(copy_path_btn, box_value(label(L"SettingsCopyPathTip")));
+    copy_path_btn.Click([weak, recovery_path_box](IInspectable const& sender, auto const&) {
         if (auto self = weak.get()) {
             self->CopyTextToClipboard(recovery_path_box.Text());
-            self->AnimateCopyButtonSuccess(copy_path_btn);
+            self->AnimateCopyButtonSuccess(sender.as<Button>());
         }
     });
     Grid::SetColumn(copy_path_btn, 1);
     recovery_row.Children().Append(copy_path_btn);
-    appearance_group.Children().Append(recovery_row);
-    general_panel.Children().Append(make_settings_card(appearance_group));
+    recovery.Children().Append(recovery_row);
 
-    // Page 1: Editor
+    auto const recovery_title = settings_text(label(L"SettingsRecoverySection"), L"BodyStrongTextBlockStyle");
+    recovery_title.Margin(Thickness{0, 16, 0, 0});
+    general_panel.Children().Append(recovery_title);
+    general_panel.Children().Append(make_settings_card(recovery));
+
     StackPanel editor_panel;
-    editor_panel.Spacing(10);
-    StackPanel editor_group;
-    editor_group.Spacing(12);
+    editor_panel.Spacing(8);
 
     ToggleSwitch wrap_switch;
-    wrap_switch.Header(box_value(strings_.get(L"SettingsWordWrap")));
-    wrap_switch.IsOn(ui_preferences_.word_wrap);
-    wrap_switch.IsEnabled(can_mutate);
-    wrap_switch.Toggled([weak, wrap_switch](auto const&, auto const&) {
-        if (auto self = weak.get(); self && self->WorkspaceMutable()) {
-            self->ui_preferences_.word_wrap = wrap_switch.IsOn();
+    wrap_switch.Toggled([weak](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const next = sender.as<ToggleSwitch>().IsOn();
+            if (self->ui_preferences_.word_wrap == next) return;
+            self->ui_preferences_.word_wrap = next;
             self->ApplyWorkspaceUiPreferences();
             self->ScheduleRecoverySave();
         }
     });
-    editor_group.Children().Append(wrap_switch);
+    editor_panel.Children().Append(settings_row(label(L"SettingsWordWrap"),
+        label(L"SettingsWrapDescription"), L"\xE9D1", wrap_switch));
 
     ToggleSwitch assist_switch;
-    assist_switch.Header(box_value(strings_.get(L"SettingsAutoPair")));
-    assist_switch.IsOn(ui_preferences_.auto_pair);
-    assist_switch.IsEnabled(can_mutate);
-    assist_switch.Toggled([weak, assist_switch](auto const&, auto const&) {
-        if (auto self = weak.get(); self && self->WorkspaceMutable()) {
-            self->ui_preferences_.auto_pair = assist_switch.IsOn();
+    assist_switch.Toggled([weak](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const next = sender.as<ToggleSwitch>().IsOn();
+            if (self->ui_preferences_.auto_pair == next) return;
+            self->ui_preferences_.auto_pair = next;
             self->ApplyWorkspaceUiPreferences();
             self->ScheduleRecoverySave();
         }
     });
-    editor_group.Children().Append(assist_switch);
+    editor_panel.Children().Append(settings_row(label(L"SettingsAutoPair"),
+        label(L"SettingsAutoPairDescription"), L"\xE943", assist_switch));
 
-    RadioButtons tab_width_radios;
-    tab_width_radios.Header(box_value(strings_.get(L"SettingsTabWidth")));
-    tab_width_radios.MaxColumns(3);
-    tab_width_radios.IsEnabled(can_mutate);
-    for (int w : {2, 4, 8}) {
-        tab_width_radios.Items().Append(box_value(hstring{std::to_wstring(w)}));
-    }
-    tab_width_radios.SelectedIndex(ui_preferences_.tab_width == 2 ? 0 : (ui_preferences_.tab_width == 8 ? 2 : 1));
-    tab_width_radios.SelectionChanged([weak, tab_width_radios](auto const&, auto const&) {
-        if (auto self = weak.get(); self && self->WorkspaceMutable()) {
-            constexpr std::uint32_t widths[]{2, 4, 8};
-            auto idx = tab_width_radios.SelectedIndex();
-            if (idx >= 0 && idx < 3) {
-                self->ui_preferences_.tab_width = widths[idx];
-                self->ApplyWorkspaceUiPreferences();
-                self->ScheduleRecoverySave();
-            }
+    ComboBox tab_width_picker;
+    constexpr std::array<std::uint32_t, 3> tab_widths{2, 4, 8};
+    for (auto const width : tab_widths) tab_width_picker.Items().Append(box_value(to_hstring(width)));
+    tab_width_picker.SelectionChanged([weak, tab_widths](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const idx = static_cast<std::size_t>(sender.as<ComboBox>().SelectedIndex());
+            if (idx >= tab_widths.size() || self->ui_preferences_.tab_width == tab_widths[idx]) return;
+            self->ui_preferences_.tab_width = tab_widths[idx];
+            self->ApplyWorkspaceUiPreferences();
+            self->ScheduleRecoverySave();
         }
     });
-    editor_group.Children().Append(tab_width_radios);
-    editor_panel.Children().Append(make_settings_card(editor_group));
+    editor_panel.Children().Append(settings_row(label(L"SettingsTabWidth"), {}, L"\xE8FD", tab_width_picker));
 
-    // Page 2: Run & Toolchains
-
-    // Toolchain Fluent Card
-    StackPanel tc_card_body;
-    tc_card_body.Spacing(10);
-
-    TextBlock tc_title;
-    tc_title.Text(strings_.get(L"SettingsToolchainSection"));
-    tc_title.FontSize(14);
-    tc_title.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
-    tc_card_body.Children().Append(tc_title);
+    StackPanel tc_panel;
+    tc_panel.Spacing(8);
+    StackPanel tc_summary;
+    tc_summary.Spacing(8);
+    tc_summary.Children().Append(settings_text(label(L"SettingsToolchainSection"), L"BodyStrongTextBlockStyle"));
 
     Grid tc_top;
-    ColumnDefinition tc_c0, tc_c1;
-    tc_c0.Width(GridLength{1, GridUnitType::Star});
-    tc_c1.Width(GridLength{0, GridUnitType::Auto});
-    tc_top.ColumnDefinitions().Append(tc_c0);
-    tc_top.ColumnDefinitions().Append(tc_c1);
+    tc_top.ColumnSpacing(8);
+    tc_top.ColumnDefinitions().Append(settings_column(GridUnitType::Star));
+    tc_top.ColumnDefinitions().Append(settings_column(GridUnitType::Auto));
 
-    StackPanel tc_left;
-    tc_left.Orientation(Orientation::Horizontal);
-    tc_left.Spacing(8);
     ComboBox tc_picker;
-    tc_picker.MinWidth(200);
+    tc_picker.HorizontalAlignment(HorizontalAlignment::Stretch);
+    AutomationProperties::SetName(tc_picker, label(L"SettingsToolchainSection"));
     for (auto const& c : runner_configuration_.toolchains) {
         ComboBoxItem item;
         item.Content(box_value(strings_.get(to_hstring(c.label_resource))));
         tc_picker.Items().Append(item);
     }
-    std::int32_t initial_tc = 0;
-    if (auto doc = CurrentDocument()) {
-        for (std::size_t i = 0; i < runner_configuration_.toolchains.size(); ++i) {
-            if (runner_configuration_.toolchains[i].id == doc->toolchain) { initial_tc = static_cast<std::int32_t>(i); break; }
-        }
-    }
-    tc_picker.SelectedIndex(initial_tc);
-
+    tc_picker.SelectedIndex(runner_configuration_.toolchains.empty() ? -1 : 0);
+    tc_top.Children().Append(tc_picker);
     Button rescan_btn;
-    rescan_btn.Content(box_value(strings_.get(L"SettingsRescanBtn")));
-    tc_left.Children().Append(tc_picker);
-    tc_left.Children().Append(rescan_btn);
-    Grid::SetColumn(tc_left, 0);
-    tc_top.Children().Append(tc_left);
+    rescan_btn.Content(box_value(label(L"SettingsRescanBtn")));
+    Grid::SetColumn(rescan_btn, 1);
+    tc_top.Children().Append(rescan_btn);
+    tc_summary.Children().Append(tc_top);
+    auto const tc_probe_status = settings_text({}, L"SettingsDescriptionStyle");
+    tc_summary.Children().Append(tc_probe_status);
+    tc_panel.Children().Append(make_settings_card(tc_summary));
 
     SelectorBar tc_mode_bar;
     SelectorBarItem tc_visual_item, tc_json_item;
@@ -319,15 +361,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     tc_mode_bar.Items().Append(tc_visual_item);
     tc_mode_bar.Items().Append(tc_json_item);
     tc_mode_bar.SelectedItem(tc_visual_item);
-    Grid::SetColumn(tc_mode_bar, 1);
-    tc_top.Children().Append(tc_mode_bar);
-    tc_card_body.Children().Append(tc_top);
-
-    TextBlock tc_probe_status;
-    tc_probe_status.FontSize(12);
-    tc_probe_status.Foreground(Application::Current().Resources().Lookup(box_value(L"TextFillColorSecondaryBrush")).as<Brush>());
-    tc_probe_status.TextWrapping(TextWrapping::Wrap);
-    tc_card_body.Children().Append(tc_probe_status);
+    tc_panel.Children().Append(tc_mode_bar);
 
     auto make_timeout_box = [&](hstring const& header) {
         NumberBox nb;
@@ -337,12 +371,15 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
         nb.Maximum(600000);
         nb.SmallChange(500);
         nb.LargeChange(1000);
-        nb.IsEnabled(can_mutate);
         return nb;
     };
 
-    StackPanel tc_visual_panel;
+    StackPanel tc_visual_panel, tc_build_fields, tc_run_fields;
     tc_visual_panel.Spacing(8);
+    tc_build_fields.Spacing(10);
+    tc_run_fields.Spacing(10);
+    tc_build_fields.Children().Append(settings_text(label(L"SettingsToolchainBuildSection"), L"BodyStrongTextBlockStyle"));
+    tc_run_fields.Children().Append(settings_text(label(L"SettingsToolchainRunSection"), L"BodyStrongTextBlockStyle"));
     TextBox tc_build_exe; tc_build_exe.Header(box_value(strings_.get(L"SettingsBuildExecutable")));
     TextBox tc_build_args; tc_build_args.Header(box_value(strings_.get(L"SettingsBuildArgs")));
     tc_build_args.AcceptsReturn(true); tc_build_args.FontFamily(mono); tc_build_args.MaxHeight(96);
@@ -352,57 +389,63 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     tc_run_args.AcceptsReturn(true); tc_run_args.FontFamily(mono); tc_run_args.MaxHeight(72);
     auto tc_run_timeout = make_timeout_box(strings_.get(L"SettingsRunTimeout"));
     CheckBox tc_inherit_env; tc_inherit_env.Content(box_value(strings_.get(L"SettingsInheritEnv")));
-    tc_visual_panel.Children().Append(tc_build_exe);
-    tc_visual_panel.Children().Append(tc_build_args);
-    tc_visual_panel.Children().Append(tc_build_timeout);
-    tc_visual_panel.Children().Append(tc_run_exe);
-    tc_visual_panel.Children().Append(tc_run_args);
-    tc_visual_panel.Children().Append(tc_run_timeout);
-    tc_visual_panel.Children().Append(tc_inherit_env);
-    tc_card_body.Children().Append(tc_visual_panel);
+    tc_build_fields.Children().Append(tc_build_exe);
+    tc_build_fields.Children().Append(tc_build_args);
+    tc_build_fields.Children().Append(tc_build_timeout);
+    tc_run_fields.Children().Append(tc_run_exe);
+    tc_run_fields.Children().Append(tc_run_args);
+    tc_run_fields.Children().Append(tc_run_timeout);
+    tc_run_fields.Children().Append(tc_inherit_env);
+    auto const tc_build_card = make_settings_card(tc_build_fields);
+    tc_visual_panel.Children().Append(tc_build_card);
+    tc_visual_panel.Children().Append(make_settings_card(tc_run_fields));
+    tc_panel.Children().Append(tc_visual_panel);
 
     TextBox tc_json_box;
     tc_json_box.AcceptsReturn(true);
     tc_json_box.FontFamily(mono);
     tc_json_box.FontSize(12);
-    tc_json_box.MinHeight(180);
-    tc_json_box.MaxHeight(260);
+    tc_json_box.Header(box_value(label(L"SettingsJsonLabel")));
+    tc_json_box.MinHeight(280);
+    tc_json_box.MaxHeight(380);
     tc_json_box.Visibility(Visibility::Collapsed);
-    tc_card_body.Children().Append(tc_json_box);
+    tc_panel.Children().Append(tc_json_box);
 
     InfoBar tc_feedback;
     tc_feedback.IsOpen(false);
     tc_feedback.IsClosable(true);
-    tc_card_body.Children().Append(tc_feedback);
 
     Button tc_apply_btn;
     tc_apply_btn.Style(Application::Current().Resources().Lookup(box_value(L"AccentButtonStyle")).as<Style>());
     tc_apply_btn.Content(box_value(strings_.get(L"SettingsApplyToolchain")));
-    tc_apply_btn.IsEnabled(can_mutate);
-    tc_card_body.Children().Append(tc_apply_btn);
-    auto const toolchain_card = make_settings_card(tc_card_body);
 
-    auto load_tc_fields = [weak, tc_picker, tc_probe_status, tc_build_exe, tc_build_args, tc_build_timeout,
-                           tc_run_exe, tc_run_args, tc_run_timeout, tc_inherit_env, tc_json_box, tc_feedback, can_mutate]() {
+    auto refresh_probe = [weak, tc_probe_status](ComboBox const& picker) {
         auto self = weak.get();
         if (!self) return;
-        auto idx = tc_picker.SelectedIndex();
-        if (idx < 0 || static_cast<std::size_t>(idx) >= self->runner_configuration_.toolchains.size()) return;
-        auto const& tc = self->runner_configuration_.toolchains[static_cast<std::size_t>(idx)];
-        tc_feedback.IsOpen(false);
-        if (auto const* probe = self->FindProbe(tc.id)) {
-            tc_probe_status.Text(hstring{UiStrings::format(
-                self->strings_.get(probe->available ? L"ToolchainAvailableFormat" : L"ToolchainUnavailableFormat"),
-                {std::wstring{to_hstring(probe->detail)}})});
-        } else {
-            tc_probe_status.Text(L"");
+        auto const idx = static_cast<std::size_t>(picker.SelectedIndex());
+        hstring status;
+        if (idx < self->runner_configuration_.toolchains.size()) {
+            auto const& choice = self->runner_configuration_.toolchains[idx];
+            if (auto const* probe = self->FindProbe(choice.id)) {
+                status = hstring{UiStrings::format(
+                    self->strings_.get(probe->available ? L"ToolchainAvailableFormat" : L"ToolchainUnavailableFormat"),
+                    {std::wstring{to_hstring(probe->detail)}})};
+            }
         }
+        if (tc_probe_status.Text() != status) tc_probe_status.Text(status);
+    };
+    auto load_tc_fields = [weak, refresh_probe, tc_build_card, tc_build_exe, tc_build_args, tc_build_timeout,
+                           tc_run_exe, tc_run_args, tc_run_timeout, tc_inherit_env, tc_json_box, tc_feedback](ComboBox const& picker) {
+        auto self = weak.get();
+        if (!self) return;
+        auto const idx = static_cast<std::size_t>(picker.SelectedIndex());
+        if (idx >= self->runner_configuration_.toolchains.size()) return;
+        auto const& tc = self->runner_configuration_.toolchains[idx];
+        tc_feedback.IsOpen(false);
+        refresh_probe(picker);
         tc_json_box.Text(to_hstring(tc.profile.dump(2)));
         auto const draft = RunnerConfiguration::visual_from_json(tc.profile);
-        auto const build_vis = draft.has_build ? Visibility::Visible : Visibility::Collapsed;
-        tc_build_exe.Visibility(build_vis);
-        tc_build_args.Visibility(build_vis);
-        tc_build_timeout.Visibility(build_vis);
+        tc_build_card.Visibility(draft.has_build ? Visibility::Visible : Visibility::Collapsed);
         tc_build_exe.Text(to_hstring(draft.build_executable));
         tc_build_args.Text(to_hstring(CheckerModel::format_arguments_lines(draft.build_arguments)));
         tc_build_timeout.Value(static_cast<double>(draft.build_wall_timeout_ms));
@@ -410,21 +453,16 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
         tc_run_args.Text(to_hstring(CheckerModel::format_arguments_lines(draft.run_arguments)));
         tc_run_timeout.Value(static_cast<double>(draft.run_wall_timeout_ms));
         set_checked(tc_inherit_env, draft.inherit_environment);
-        tc_build_exe.IsReadOnly(!can_mutate); tc_build_args.IsReadOnly(!can_mutate); tc_build_timeout.IsEnabled(can_mutate);
-        tc_run_exe.IsReadOnly(!can_mutate); tc_run_args.IsReadOnly(!can_mutate); tc_run_timeout.IsEnabled(can_mutate);
-        tc_inherit_env.IsEnabled(can_mutate);
-        tc_json_box.IsReadOnly(!can_mutate);
     };
-    load_tc_fields();
-    tc_picker.SelectionChanged([load_tc_fields](auto const&, auto const&) { load_tc_fields(); });
-    rescan_btn.Click([weak, load_tc_fields](auto const&, auto const&) {
-        if (auto self = weak.get()) {
-            self->RescanToolchains();
-            load_tc_fields();
-        }
+    load_tc_fields(tc_picker);
+    tc_picker.SelectionChanged([load_tc_fields](IInspectable const& sender, auto const&) {
+        load_tc_fields(sender.as<ComboBox>());
     });
-    tc_mode_bar.SelectionChanged([weak, tc_mode_bar, tc_visual_item, tc_visual_panel, tc_json_box](auto const&, auto const&) {
-        bool const visual = tc_mode_bar.SelectedItem() == tc_visual_item;
+    rescan_btn.Click([weak](auto const&, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) self->RescanToolchains();
+    });
+    tc_mode_bar.SelectionChanged([weak, tc_visual_item, tc_visual_panel, tc_json_box](SelectorBar const& bar, auto const&) {
+        bool const visual = bar.SelectedItem() == tc_visual_item;
         tc_visual_panel.Visibility(visual ? Visibility::Visible : Visibility::Collapsed);
         tc_json_box.Visibility(visual ? Visibility::Collapsed : Visibility::Visible);
         if (auto self = weak.get()) {
@@ -434,7 +472,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     tc_apply_btn.Click([weak, tc_picker, tc_mode_bar, tc_visual_item, tc_build_exe, tc_build_args, tc_build_timeout,
                         tc_run_exe, tc_run_args, tc_run_timeout, tc_inherit_env, tc_json_box, tc_feedback, load_tc_fields](auto const&, auto const&) {
         auto self = weak.get();
-        if (!self || !self->WorkspaceMutable()) return;
+        if (!self || !self->SettingsEditable()) return;
         auto idx = tc_picker.SelectedIndex();
         if (idx < 0 || static_cast<std::size_t>(idx) >= self->runner_configuration_.toolchains.size()) return;
         auto& tc = self->runner_configuration_.toolchains[static_cast<std::size_t>(idx)];
@@ -456,7 +494,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
             } else {
                 validated = RunnerConfiguration::validate_toolchain_json(to_string(tc_json_box.Text()));
                 if (validated.at("id").get<std::string>() != tc.id)
-                    throw std::invalid_argument("Toolchain JSON id must match the selected toolchain.");
+                    throw hresult_error{E_INVALIDARG, self->strings_.get(L"SettingsToolchainIdMismatch")};
             }
             tc.profile = std::move(validated);
             for (auto const& doc : self->documents_) {
@@ -464,7 +502,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
                     doc->compiled_artifact.reset();
             }
             self->toolchain_probes_ = ToolchainDiscovery::probe_all(self->runner_configuration_.toolchains, self->discovery_configuration_);
-            load_tc_fields();
+            load_tc_fields(tc_picker);
             self->RebuildToolchainComboBox();
             self->UpdateControls();
             self->ScheduleRecoverySave();
@@ -478,24 +516,11 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
         }
     });
 
-    // External Checker Fluent Card
-    StackPanel chk_card_body;
-    chk_card_body.Spacing(10);
-
-    Grid chk_hdr;
-    ColumnDefinition ch_c0, ch_c1;
-    ch_c0.Width(GridLength{1, GridUnitType::Star});
-    ch_c1.Width(GridLength{0, GridUnitType::Auto});
-    chk_hdr.ColumnDefinitions().Append(ch_c0);
-    chk_hdr.ColumnDefinitions().Append(ch_c1);
-
-    TextBlock chk_title;
-    chk_title.Text(strings_.get(L"SettingsCheckerSection"));
-    chk_title.FontSize(14);
-    chk_title.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
-    chk_title.VerticalAlignment(VerticalAlignment::Center);
-    Grid::SetColumn(chk_title, 0);
-    chk_hdr.Children().Append(chk_title);
+    StackPanel chk_panel;
+    chk_panel.Spacing(8);
+    ToggleSwitch chk_enable_switch;
+    chk_panel.Children().Append(settings_row(label(L"SettingsCheckerSection"),
+        label(L"SettingsCheckerEnabled"), L"\xE9D9", chk_enable_switch));
 
     SelectorBar chk_mode_bar;
     SelectorBarItem chk_visual_item, chk_json_item;
@@ -506,18 +531,10 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     chk_mode_bar.Items().Append(chk_visual_item);
     chk_mode_bar.Items().Append(chk_json_item);
     chk_mode_bar.SelectedItem(chk_visual_item);
-    Grid::SetColumn(chk_mode_bar, 1);
-    chk_hdr.Children().Append(chk_mode_bar);
-    chk_card_body.Children().Append(chk_hdr);
-
-    ToggleSwitch chk_enable_switch;
-    chk_enable_switch.Header(box_value(strings_.get(L"SettingsCheckerEnabled")));
-    chk_enable_switch.IsOn(checker_settings_.enabled);
-    chk_enable_switch.IsEnabled(can_mutate);
-    chk_card_body.Children().Append(chk_enable_switch);
+    chk_panel.Children().Append(chk_mode_bar);
 
     StackPanel chk_visual_panel;
-    chk_visual_panel.Spacing(8);
+    chk_visual_panel.Spacing(10);
     TextBox chk_exe; chk_exe.Header(box_value(strings_.get(L"SettingsCheckerExecutable")));
     TextBox chk_args; chk_args.Header(box_value(strings_.get(L"SettingsCheckerArgs")));
     chk_args.AcceptsReturn(true); chk_args.FontFamily(mono); chk_args.MaxHeight(96);
@@ -531,30 +548,28 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     chk_visual_panel.Children().Append(chk_accept);
     chk_visual_panel.Children().Append(chk_wa);
     chk_visual_panel.Children().Append(chk_inherit);
-    chk_card_body.Children().Append(chk_visual_panel);
+    auto const chk_visual_card = make_settings_card(chk_visual_panel);
+    chk_panel.Children().Append(chk_visual_card);
 
     TextBox chk_json_box;
     chk_json_box.AcceptsReturn(true);
     chk_json_box.FontFamily(mono);
     chk_json_box.FontSize(12);
-    chk_json_box.MinHeight(160);
-    chk_json_box.MaxHeight(240);
+    chk_json_box.Header(box_value(label(L"SettingsJsonLabel")));
+    chk_json_box.MinHeight(280);
+    chk_json_box.MaxHeight(380);
     chk_json_box.Visibility(Visibility::Collapsed);
-    chk_card_body.Children().Append(chk_json_box);
+    chk_panel.Children().Append(chk_json_box);
 
     InfoBar chk_feedback;
     chk_feedback.IsOpen(false);
     chk_feedback.IsClosable(true);
-    chk_card_body.Children().Append(chk_feedback);
 
     Button chk_apply_btn;
     chk_apply_btn.Style(Application::Current().Resources().Lookup(box_value(L"AccentButtonStyle")).as<Style>());
     chk_apply_btn.Content(box_value(strings_.get(L"SettingsApplyChecker")));
-    chk_apply_btn.IsEnabled(can_mutate);
-    chk_card_body.Children().Append(chk_apply_btn);
-    auto const checker_card = make_settings_card(chk_card_body);
 
-    auto load_chk_fields = [weak, chk_exe, chk_args, chk_timeout, chk_accept, chk_wa, chk_inherit, chk_json_box, can_mutate]() {
+    auto load_chk_fields = [weak, chk_exe, chk_args, chk_timeout, chk_accept, chk_wa, chk_inherit, chk_json_box]() {
         auto self = weak.get();
         if (!self) return;
         auto const json_str = self->checker_settings_.json_text.empty()
@@ -568,32 +583,31 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
         chk_accept.Text(to_hstring(CheckerModel::format_exit_codes(draft.accepted_exit_codes)));
         chk_wa.Text(to_hstring(CheckerModel::format_exit_codes(draft.wrong_answer_exit_codes)));
         set_checked(chk_inherit, draft.inherit_environment);
-        chk_exe.IsReadOnly(!can_mutate); chk_args.IsReadOnly(!can_mutate); chk_timeout.IsEnabled(can_mutate);
-        chk_accept.IsReadOnly(!can_mutate); chk_wa.IsReadOnly(!can_mutate); chk_inherit.IsEnabled(can_mutate);
-        chk_json_box.IsReadOnly(!can_mutate);
     };
     load_chk_fields();
 
-    chk_enable_switch.Toggled([weak, chk_enable_switch](auto const&, auto const&) {
-        if (auto self = weak.get(); self && self->WorkspaceMutable()) {
-            self->checker_settings_.enabled = chk_enable_switch.IsOn();
+    chk_enable_switch.Toggled([weak](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const enabled = sender.as<ToggleSwitch>().IsOn();
+            if (enabled == self->checker_settings_.enabled) return;
+            self->checker_settings_.enabled = enabled;
             self->ui_preferences_.checker = self->checker_settings_;
             self->ApplyWorkspaceUiPreferences();
             self->ScheduleRecoverySave();
         }
     });
-    chk_mode_bar.SelectionChanged([weak, chk_mode_bar, chk_visual_item, chk_visual_panel, chk_json_box](auto const&, auto const&) {
-        bool const visual = chk_mode_bar.SelectedItem() == chk_visual_item;
-        chk_visual_panel.Visibility(visual ? Visibility::Visible : Visibility::Collapsed);
+    chk_mode_bar.SelectionChanged([weak, chk_visual_item, chk_visual_card, chk_json_box](SelectorBar const& bar, auto const&) {
+        bool const visual = bar.SelectedItem() == chk_visual_item;
+        chk_visual_card.Visibility(visual ? Visibility::Visible : Visibility::Collapsed);
         chk_json_box.Visibility(visual ? Visibility::Collapsed : Visibility::Visible);
         if (auto self = weak.get()) {
-            self->AnimateSlideFadeIn(visual ? UIElement{chk_visual_panel} : UIElement{chk_json_box}, visual ? -18.0f : 18.0f, 0.0f, 180);
+            self->AnimateSlideFadeIn(visual ? UIElement{chk_visual_card} : UIElement{chk_json_box}, visual ? -18.0f : 18.0f, 0.0f, 180);
         }
     });
     chk_apply_btn.Click([weak, chk_enable_switch, chk_mode_bar, chk_visual_item, chk_exe, chk_args, chk_timeout,
                          chk_accept, chk_wa, chk_inherit, chk_json_box, chk_feedback, load_chk_fields](auto const&, auto const&) {
         auto self = weak.get();
-        if (!self || !self->WorkspaceMutable()) return;
+        if (!self || !self->SettingsEditable()) return;
         try {
             std::string next_json;
             if (chk_mode_bar.SelectedItem() == chk_visual_item) {
@@ -629,57 +643,163 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
         }
     });
 
-    auto scroll_page = [](UIElement const& content) {
-        ScrollViewer scroll;
-        scroll.MaxHeight(520);
-        scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-        scroll.Padding(Thickness{0, 2, 10, 4});
-        scroll.Content(content);
-        return scroll;
+    std::array<Grid, 4> const pages{
+        settings_page(general_panel),
+        settings_page(editor_panel),
+        settings_page(tc_panel, tc_feedback, tc_apply_btn),
+        settings_page(chk_panel, chk_feedback, chk_apply_btn),
     };
-    std::array<UIElement, 4> const pages{general_panel, editor_panel, scroll_page(toolchain_card), scroll_page(checker_card)};
-    Grid page_host;
-    auto const initial_index = static_cast<std::size_t>(initial_page);
-    for (std::size_t index = 0; index < pages.size(); ++index) {
-        pages[index].Visibility(index == initial_index ? Visibility::Visible : Visibility::Collapsed);
-        page_host.Children().Append(pages[index]);
-    }
-    shell.Children().Append(page_host);
+    struct Destination { wchar_t const* resource; wchar_t const* glyph; };
+    std::array const destinations{
+        Destination{L"SettingsTabGeneral", L"\xE713"},
+        Destination{L"SettingsTabEditor", L"\xE70F"},
+        Destination{L"SettingsTabToolchains", L"\xE90F"},
+        Destination{L"SettingsTabChecker", L"\xE9D9"},
+    };
 
-    nav_bar.SelectedItem(nav_bar.Items().GetAt(static_cast<std::uint32_t>(initial_index)));
-    nav_bar.SelectionChanged([weak, pages, previous = initial_index](SelectorBar const& bar, auto const&) mutable {
+    NavigationView navigation;
+    navigation.IsBackButtonVisible(NavigationViewBackButtonVisible::Collapsed);
+    navigation.IsSettingsVisible(false);
+    navigation.PaneDisplayMode(NavigationViewPaneDisplayMode::Auto);
+    navigation.OpenPaneLength(208);
+    navigation.CompactModeThresholdWidth(630);
+    navigation.ExpandedModeThresholdWidth(890);
+    for (auto const& destination : destinations) {
+        NavigationViewItem item;
+        FontIcon icon;
+        icon.Glyph(destination.glyph);
+        item.Icon(icon);
+        item.Content(box_value(label(destination.resource)));
+        navigation.MenuItems().Append(item);
+    }
+
+    auto const heading = settings_text({}, L"TitleTextBlockStyle");
+    AutomationProperties::SetHeadingLevel(heading, Peers::AutomationHeadingLevel::Level1);
+    navigation.Header(heading);
+    navigation.AlwaysShowHeader(true);
+
+    Grid content;
+    RowDefinition read_only_row, page_row;
+    read_only_row.Height(GridLength{0, GridUnitType::Auto});
+    page_row.Height(GridLength{1, GridUnitType::Star});
+    content.RowDefinitions().Append(read_only_row);
+    content.RowDefinitions().Append(page_row);
+    read_only.Margin(Thickness{24, 4, 24, 8});
+    read_only.MaxWidth(952);
+    content.Children().Append(read_only);
+
+    Grid page_host;
+    Grid::SetRow(page_host, 1);
+    for (auto const& page_view : pages) {
+        page_view.Visibility(Visibility::Collapsed);
+        page_host.Children().Append(page_view);
+    }
+    content.Children().Append(page_host);
+    navigation.Content(content);
+
+    navigation.SelectionChanged([heading, pages, current = pages.size()](NavigationView const& sender,
+        NavigationViewSelectionChangedEventArgs const& args) mutable {
+        auto const item = args.SelectedItem().try_as<NavigationViewItem>();
         std::uint32_t next{};
-        if (!bar.Items().IndexOf(bar.SelectedItem(), next) || next == previous) return;
-        pages[previous].Visibility(Visibility::Collapsed);
+        if (!item || !sender.MenuItems().IndexOf(item, next) || next >= pages.size() || next == current) return;
+        if (current < pages.size()) pages[current].Visibility(Visibility::Collapsed);
         pages[next].Visibility(Visibility::Visible);
-        if (auto self = weak.get()) {
-            self->AnimateSlideFadeIn(pages[next], next > previous ? 24.0f : -24.0f, 0.0f, 200);
-        }
-        previous = next;
+        heading.Text(unbox_value<hstring>(item.Content()));
+        current = next;
     });
 
-    ContentDialog dialog;
-    dialog.XamlRoot(Root().XamlRoot());
-    dialog.Title(box_value(strings_.get(L"SettingsTitle")));
-    dialog.Content(shell);
-    dialog.CloseButtonText(strings_.get(L"Close"));
-    dialog.DefaultButton(ContentDialogButton::Close);
-    (void)(co_await ShowNativeDialogAsync(dialog));
+    Grid root;
+    root.Style(settings_style(L"SettingsSurfaceStyle"));
+    root.Children().Append(navigation);
+
+    Window window;
+    window.Title(hstring{UiStrings::format(label(L"SettingsWindowTitleFormat"),
+        {std::wstring{label(L"SettingsTitle")}, std::wstring{label(UiStrings::app_title)}})});
+    window.Content(root);
+    auto const app_window = window.AppWindow();
+    auto const owner_display = Microsoft::UI::Windowing::DisplayArea::GetFromWindowId(
+        AppWindow().Id(), Microsoft::UI::Windowing::DisplayAreaFallback::Nearest);
+    auto const scale = static_cast<double>(GetDpiForWindow(WindowHandle())) / USER_DEFAULT_SCREEN_DPI;
+    auto width = static_cast<std::int32_t>(1080 * scale);
+    auto height = static_cast<std::int32_t>(760 * scale);
+    if (owner_display) {
+        auto const work = owner_display.WorkArea();
+        width = std::min(width, work.Width);
+        height = std::min(height, work.Height);
+        app_window.MoveAndResize({work.X + (work.Width - width) / 2,
+                                  work.Y + (work.Height - height) / 2, width, height});
+    } else {
+        app_window.Resize({width, height});
+    }
+
+    if (auto presenter = app_window.Presenter().try_as<Microsoft::UI::Windowing::OverlappedPresenter>()) {
+        auto const minimum_width = std::min(width, static_cast<std::int32_t>(480 * scale));
+        auto const minimum_height = std::min(height, static_cast<std::int32_t>(400 * scale));
+        presenter.PreferredMinimumWidth(box_value(minimum_width).as<IReference<std::int32_t>>());
+        presenter.PreferredMinimumHeight(box_value(minimum_height).as<IReference<std::int32_t>>());
+    }
+
+    window.Closed([weak](auto const&, auto const&) {
+        if (auto self = weak.get()) {
+            self->refresh_settings_ = {};
+            self->settings_toolchain_picker_ = nullptr;
+            self->settings_navigation_ = nullptr;
+            self->settings_window_ = nullptr;
+        }
+    });
+    settings_window_ = window;
+    settings_navigation_ = navigation;
+    settings_toolchain_picker_ = tc_picker;
+    SelectSettingsToolchain();
+
+    std::array const text_fields{tc_build_exe, tc_build_args, tc_run_exe, tc_run_args, tc_json_box,
+        chk_exe, chk_args, chk_accept, chk_wa, chk_json_box};
+    std::array<Control, 13> const editable_controls{theme_picker, tab_width_picker, wrap_switch, assist_switch,
+        tc_build_timeout, tc_run_timeout, tc_inherit_env, rescan_btn, tc_apply_btn,
+        chk_enable_switch, chk_timeout, chk_inherit, chk_apply_btn};
+    refresh_settings_ = [this, root, read_only, recovery_path_box, theme_picker, wrap_switch, assist_switch,
+        tab_width_picker, tab_widths, chk_enable_switch, refresh_probe, tc_picker, text_fields, editable_controls,
+        previous_editable = std::optional<bool>{}]() mutable {
+        auto const editable = SettingsEditable();
+        if (previous_editable != editable) {
+            for (auto const& field : text_fields) field.IsReadOnly(!editable);
+            for (auto const& control : editable_controls) control.IsEnabled(editable);
+            read_only.IsOpen(!editable);
+            previous_editable = editable;
+        }
+        if (!editable) {
+            read_only.Message(strings_.get(busy_ || shutting_down_ ? L"SettingsBusyHint" : L"SettingsReadOnlyHint"));
+        }
+
+        auto const theme = Root().RequestedTheme();
+        if (root.RequestedTheme() != theme) root.RequestedTheme(theme);
+        auto const theme_index = theme == ElementTheme::Light ? 1 : (theme == ElementTheme::Dark ? 2 : 0);
+        if (theme_picker.SelectedIndex() != theme_index) theme_picker.SelectedIndex(theme_index);
+        if (wrap_switch.IsOn() != ui_preferences_.word_wrap) wrap_switch.IsOn(ui_preferences_.word_wrap);
+        if (assist_switch.IsOn() != ui_preferences_.auto_pair) assist_switch.IsOn(ui_preferences_.auto_pair);
+        if (chk_enable_switch.IsOn() != checker_settings_.enabled) chk_enable_switch.IsOn(checker_settings_.enabled);
+        auto const match = std::find(tab_widths.begin(), tab_widths.end(), ui_preferences_.tab_width);
+        auto const tab_index = match == tab_widths.end() ? -1 : static_cast<std::int32_t>(match - tab_widths.begin());
+        if (tab_width_picker.SelectedIndex() != tab_index) tab_width_picker.SelectedIndex(tab_index);
+        hstring const recovery_path{recovery_paths_.recovery_file.wstring()};
+        if (recovery_path_box.Text() != recovery_path) recovery_path_box.Text(recovery_path);
+        refresh_probe(tc_picker);
+    };
+    refresh_settings_();
+    navigation.SelectedItem(navigation.MenuItems().GetAt(index));
+    window.Activate();
 }
 
-fire_and_forget MainWindow::Settings_Click(IInspectable const&, RoutedEventArgs const&) {
-    auto lifetime = get_strong();
-    co_await ShowSettingsDialogAsync(SettingsPage::General);
+void MainWindow::Settings_Click(IInspectable const&, RoutedEventArgs const&) {
+    ShowSettingsWindow(SettingsPage::General);
 }
 
-fire_and_forget MainWindow::ConfigureToolchain_Click(IInspectable const&, RoutedEventArgs const&) {
-    auto lifetime = get_strong();
-    co_await ShowSettingsDialogAsync(SettingsPage::Toolchains);
+void MainWindow::ConfigureToolchain_Click(IInspectable const&, RoutedEventArgs const&) {
+    ShowSettingsWindow(SettingsPage::Toolchains);
 }
 
-fire_and_forget MainWindow::ConfigureChecker_Click(IInspectable const&, RoutedEventArgs const&) {
-    auto lifetime = get_strong();
-    co_await ShowSettingsDialogAsync(SettingsPage::Checker);
+void MainWindow::ConfigureChecker_Click(IInspectable const&, RoutedEventArgs const&) {
+    ShowSettingsWindow(SettingsPage::Checker);
 }
 
 void MainWindow::UseExternalCheckerMenu_Click(IInspectable const&, RoutedEventArgs const&) {

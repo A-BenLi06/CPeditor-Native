@@ -156,6 +156,7 @@ MainWindow::MainWindow() {
     closed_ = Closed(auto_revoke, [weak](auto const&, auto const&) {
         if (auto self = weak.get()) {
             self->shutting_down_ = true;
+            if (auto settings = self->settings_window_) settings.Close();
             if (self->recovery_timer_) {
                 if (self->recovery_tick_token_) self->recovery_timer_.Tick(std::exchange(self->recovery_tick_token_, {}));
                 self->recovery_timer_.Stop();
@@ -1405,6 +1406,7 @@ void MainWindow::UpdateControls() {
 
     UpdateRecoveryControls();
     UpdateCompanionControls();
+    if (refresh_settings_) refresh_settings_();
 }
 
 void MainWindow::SubmitPendingRun(std::shared_ptr<Document> const& document) {

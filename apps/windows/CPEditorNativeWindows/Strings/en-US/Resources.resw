@@ -626,6 +626,17 @@ Samples: {2}  |  Import: {3}</value></data>
   <data name="CompanionRunUnavailable" xml:space="preserve"><value>This problem has unsupported source metadata. Ordinary sample runs are unavailable until its metadata can be interpreted.</value></data>
   <data name="CompanionStorageRevisionUnavailable" xml:space="preserve"><value>This workspace cannot save new Companion storage and an imported problem within its remaining revision budget. Existing data is unchanged.</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsWindowTitleFormat" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="SettingsAppearanceDescription" xml:space="preserve"><value>Choose the appearance of the editor and settings windows.</value></data>
+  <data name="SettingsRecoverySection" xml:space="preserve"><value>Workspace Recovery</value></data>
+  <data name="SettingsRecoveryDescription" xml:space="preserve"><value>CP Editor Native saves tabs and drafts to this file.</value></data>
+  <data name="SettingsWrapDescription" xml:space="preserve"><value>Wrap long source lines to fit the editor.</value></data>
+  <data name="SettingsAutoPairDescription" xml:space="preserve"><value>Close matching brackets and quotes and indent new lines.</value></data>
+  <data name="SettingsToolchainBuildSection" xml:space="preserve"><value>Build</value></data>
+  <data name="SettingsToolchainRunSection" xml:space="preserve"><value>Run</value></data>
+  <data name="SettingsBusyHint" xml:space="preserve"><value>Settings are read only while the workspace is busy.</value></data>
+  <data name="SettingsJsonLabel" xml:space="preserve"><value>Configuration JSON</value></data>
+  <data name="SettingsToolchainIdMismatch" xml:space="preserve"><value>The JSON ID must match the selected toolchain.</value></data>
   <data name="SettingsTabGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsTabEditor" xml:space="preserve"><value>Editor</value></data>
   <data name="SettingsTabToolchains" xml:space="preserve"><value>Toolchains</value></data>
@@ -635,7 +646,7 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="SettingsThemeDark"><value>Dark</value></data>
   <data xml:space="preserve" name="SettingsRecoveryLocation"><value>Active workspace recovery file</value></data>
   <data xml:space="preserve" name="SettingsWordWrap"><value>Word wrap</value></data>
-  <data xml:space="preserve" name="SettingsAutoPair"><value>Auto-pair brackets &amp; quotes and smart indent</value></data>
+  <data xml:space="preserve" name="SettingsAutoPair"><value>Auto-pair and smart indent</value></data>
   <data xml:space="preserve" name="SettingsTabWidth"><value>Tab width (spaces)</value></data>
   <data xml:space="preserve" name="SettingsToolchainSection"><value>Compiler / Runtime Toolchain</value></data>
   <data xml:space="preserve" name="SettingsRescanBtn"><value>Rescan Compilers</value></data>

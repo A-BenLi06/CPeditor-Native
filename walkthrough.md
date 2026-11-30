@@ -826,3 +826,11 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - 在 Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 上执行 Release x64 的 `tools/windows/verify.ps1`。Core CTest 17/17、committed text、Core Adapter、Session、Companion 全部通过，WinUI 宿主构建 0 错误、0 警告。
 - 在独立恢复工作区实测工具栏文件操作、源码全选／剪切／粘贴及落盘，保存的 C++ 测试文件为 116 字节。在 785 像素宽窗口确认溢出菜单并用它打开 Python 文件，输入 `7` 得到 `14`。C++ 快速编译后仅运行可用，输入 `21` 得到 `42`，从 Run 菜单采用输出为期望值后得到 `1/1 AC`。`Shift+F5` 验证任务进入 `Cancelled`。另核对三种布局及选中状态、本机缺失 GCC 时的运行禁用和直达设置、Checker 路由、Companion 导入徽章及菜单启动和停止回环监听。最终构建再次在 Companion 模式从工具栏触发编译运行，得到 `1/1 AC`。
 - 测试后已恢复部署目录的默认恢复配置。命令场景纳入 `tools/windows/verification-scenarios.json`，自动报告和桌面证据分别保存在 `out/windows/x64/Release/verification-report.json` 和 `out/windows/x64/Release/workspace-commands-qa/`。本轮验证范围是 Windows 命令入口。
+
+## 2026-11-30T14:58:49.9352577+08:00 — 独立 WinUI 3 设置窗口
+
+- 将 Settings 做成可缩放的独立 WinUI 3 `Window`。原生 `NavigationView` 承载 General、Editor、Toolchains 和 Checker，宽窗展开左侧类别，窄窗使用折叠导航。用主题资源绘制 Fluent 设置卡片，限制宽屏内容宽度，配置表单独立滚动。 [Microsoft 设置设计指南](https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings)
+- General 提供主题和恢复路径。Editor 的换行、自动配对及 Tab 宽度沿用工作区偏好。Toolchains 分开呈现 Build 和 Run，Checker 与 Toolchains 保留 Visual／JSON 编辑和现有验证逻辑，固定操作区显示 Apply 和结果。设置窗复用当前工作区，已有窗口从工具链或 Checker 命令进入对应页面。主窗关闭时回收设置窗，工作区忙或进入持久化限制时显示只读反馈。
+- Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 执行 `tools/windows/verify.ps1 -Configuration Release -Platform x64`。Core CTest 17/17、committed text、Core Adapter、Session 和 Companion 全部通过，WinUI 宿主构建 0 错误、0 警告。
+- 在独立恢复工作区验证 `Ctrl+,` 可打开设置，重复打开复用同一窗口，单独关闭设置窗保留编辑器，关闭主窗后两窗均退出。实测浅／深色内容和主窗 `Wrap: On` 同步，重启后恢复 Dark 和换行偏好。MSVC Visual 和 Checker JSON 应用均显示成功反馈；593 像素宽时可展开导航、切换页面并看到固定 Apply 区。
+- 主窗单独截图返回 `window capture timed out: timed out waiting on channel`，通过可见状态栏核对深色和换行同步。齿轮及 Tools／Run 的直达入口做了代码核对。Windows 10 原生标题栏随系统绘制。证据位于 `out/windows/x64/Release/settings-window-qa/`。测试期间没有新增应用崩溃事件，已恢复部署目录的默认恢复配置。

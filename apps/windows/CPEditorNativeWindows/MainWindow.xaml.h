@@ -50,11 +50,11 @@ struct MainWindow : MainWindowT<MainWindow> {
     void ExpandAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget UseAllOutputs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget DeleteAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget ConfigureToolchain_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void ConfigureToolchain_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void UseExternalCheckerMenu_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void ComparisonPolicy_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    winrt::fire_and_forget Settings_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void Settings_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void RescanToolchains_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget RetryRecovery_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget SaveRecoveryAs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -227,7 +227,9 @@ private:
     Windows::Foundation::IAsyncAction CloseSavedTabsAsync();
     Windows::Foundation::IAsyncAction OpenDocumentAsync();
     Windows::Foundation::IAsyncAction ExportSnapshotAsync(std::shared_ptr<Document>);
-    Windows::Foundation::IAsyncAction ShowSettingsDialogAsync(SettingsPage initial_page);
+    void ShowSettingsWindow(SettingsPage page);
+    void SelectSettingsToolchain();
+    [[nodiscard]] bool SettingsEditable() const noexcept;
     Windows::Foundation::IAsyncAction ShowErrorAsync(std::wstring_view, winrt::hstring);
     Windows::Foundation::IAsyncOperation<Microsoft::UI::Xaml::Controls::ContentDialogResult> ShowNativeDialogAsync(Microsoft::UI::Xaml::Controls::ContentDialog);
     winrt::fire_and_forget OnClosing(Microsoft::UI::Windowing::AppWindow const&, Microsoft::UI::Windowing::AppWindowClosingEventArgs const&);
@@ -369,6 +371,10 @@ private:
     std::uint64_t runner_generation_{};
     bool shutting_down_{};
     bool closing_allowed_{};
+    Microsoft::UI::Xaml::Window settings_window_{nullptr};
+    Microsoft::UI::Xaml::Controls::NavigationView settings_navigation_{nullptr};
+    Microsoft::UI::Xaml::Controls::ComboBox settings_toolchain_picker_{nullptr};
+    std::function<void()> refresh_settings_;
     winrt::event_token closing_token_{};
     Microsoft::UI::Xaml::Window::Closed_revoker closed_;
     Microsoft::UI::Dispatching::DispatcherQueueTimer toast_timer_{nullptr};
