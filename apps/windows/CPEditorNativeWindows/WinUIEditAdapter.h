@@ -33,6 +33,11 @@ public:
     void focus();
     void undo();
     void redo();
+    void cut();
+    void copy();
+    void paste();
+    void select_all();
+    [[nodiscard]] bool has_selection() const;
     [[nodiscard]] bool can_undo() const;
     [[nodiscard]] bool can_redo() const;
     void dispose() noexcept;

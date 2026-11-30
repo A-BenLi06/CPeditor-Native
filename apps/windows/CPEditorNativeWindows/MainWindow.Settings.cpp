@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include <array>
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -112,7 +113,7 @@ void MainWindow::RebuildToolchainComboBox() {
     selecting_document_ = false;
 }
 
-IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
+IAsyncAction MainWindow::ShowSettingsDialogAsync(SettingsPage initial_page) {
     auto lifetime = get_strong();
     if (!initialized_ || shutting_down_) co_return;
 
@@ -125,13 +126,15 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
     shell.Spacing(12);
 
     SelectorBar nav_bar;
-    SelectorBarItem nav_general, nav_editor, nav_run;
+    SelectorBarItem nav_general, nav_editor, nav_toolchains, nav_checker;
     nav_general.Text(strings_.get(L"SettingsTabGeneral"));
     nav_editor.Text(strings_.get(L"SettingsTabEditor"));
-    nav_run.Text(strings_.get(L"SettingsTabRun"));
+    nav_toolchains.Text(strings_.get(L"SettingsTabToolchains"));
     nav_bar.Items().Append(nav_general);
     nav_bar.Items().Append(nav_editor);
-    nav_bar.Items().Append(nav_run);
+    nav_bar.Items().Append(nav_toolchains);
+    nav_checker.Text(strings_.get(L"SettingsTabChecker"));
+    nav_bar.Items().Append(nav_checker);
     shell.Children().Append(nav_bar);
 
     // Page 0: General
@@ -264,12 +267,6 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
     editor_panel.Children().Append(make_settings_card(editor_group));
 
     // Page 2: Run & Toolchains
-    ScrollViewer run_scroll;
-    run_scroll.MaxHeight(520);
-    run_scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
-    StackPanel run_panel;
-    run_panel.Spacing(12);
-    run_panel.Padding(Thickness{0, 2, 10, 4});
 
     // Toolchain Fluent Card
     StackPanel tc_card_body;
@@ -383,7 +380,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
     tc_apply_btn.Content(box_value(strings_.get(L"SettingsApplyToolchain")));
     tc_apply_btn.IsEnabled(can_mutate);
     tc_card_body.Children().Append(tc_apply_btn);
-    run_panel.Children().Append(make_settings_card(tc_card_body));
+    auto const toolchain_card = make_settings_card(tc_card_body);
 
     auto load_tc_fields = [weak, tc_picker, tc_probe_status, tc_build_exe, tc_build_args, tc_build_timeout,
                            tc_run_exe, tc_run_args, tc_run_timeout, tc_inherit_env, tc_json_box, tc_feedback, can_mutate]() {
@@ -555,7 +552,7 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
     chk_apply_btn.Content(box_value(strings_.get(L"SettingsApplyChecker")));
     chk_apply_btn.IsEnabled(can_mutate);
     chk_card_body.Children().Append(chk_apply_btn);
-    run_panel.Children().Append(make_settings_card(chk_card_body));
+    auto const checker_card = make_settings_card(chk_card_body);
 
     auto load_chk_fields = [weak, chk_exe, chk_args, chk_timeout, chk_accept, chk_wa, chk_inherit, chk_json_box, can_mutate]() {
         auto self = weak.get();
@@ -632,37 +629,34 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
         }
     });
 
-    run_scroll.Content(run_panel);
-
+    auto scroll_page = [](UIElement const& content) {
+        ScrollViewer scroll;
+        scroll.MaxHeight(520);
+        scroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
+        scroll.Padding(Thickness{0, 2, 10, 4});
+        scroll.Content(content);
+        return scroll;
+    };
+    std::array<UIElement, 4> const pages{general_panel, editor_panel, scroll_page(toolchain_card), scroll_page(checker_card)};
     Grid page_host;
-    page_host.Children().Append(general_panel);
-    page_host.Children().Append(editor_panel);
-    page_host.Children().Append(run_scroll);
+    auto const initial_index = static_cast<std::size_t>(initial_page);
+    for (std::size_t index = 0; index < pages.size(); ++index) {
+        pages[index].Visibility(index == initial_index ? Visibility::Visible : Visibility::Collapsed);
+        page_host.Children().Append(pages[index]);
+    }
     shell.Children().Append(page_host);
 
-    auto last_page_index = std::make_shared<int>(initial_tab);
-    auto show_page = [weak, last_page_index, nav_general, nav_editor, nav_run, general_panel, editor_panel, run_scroll](SelectorBarItem const& item, bool animate) {
-        int const next_idx = item == nav_editor ? 1 : (item == nav_run ? 2 : 0);
-        int const prev_idx = *last_page_index;
-        *last_page_index = next_idx;
-
-        general_panel.Visibility(next_idx == 0 ? Visibility::Visible : Visibility::Collapsed);
-        editor_panel.Visibility(next_idx == 1 ? Visibility::Visible : Visibility::Collapsed);
-        run_scroll.Visibility(next_idx == 2 ? Visibility::Visible : Visibility::Collapsed);
-
-        if (animate && next_idx != prev_idx) {
-            if (auto self = weak.get()) {
-                UIElement target = next_idx == 0 ? UIElement{general_panel} : (next_idx == 1 ? UIElement{editor_panel} : UIElement{run_scroll});
-                self->AnimateSlideFadeIn(target, next_idx > prev_idx ? 24.0f : -24.0f, 0.0f, 200);
-            }
+    nav_bar.SelectedItem(nav_bar.Items().GetAt(static_cast<std::uint32_t>(initial_index)));
+    nav_bar.SelectionChanged([weak, pages, previous = initial_index](SelectorBar const& bar, auto const&) mutable {
+        std::uint32_t next{};
+        if (!bar.Items().IndexOf(bar.SelectedItem(), next) || next == previous) return;
+        pages[previous].Visibility(Visibility::Collapsed);
+        pages[next].Visibility(Visibility::Visible);
+        if (auto self = weak.get()) {
+            self->AnimateSlideFadeIn(pages[next], next > previous ? 24.0f : -24.0f, 0.0f, 200);
         }
-    };
-    nav_bar.SelectionChanged([nav_bar, show_page](auto const&, auto const&) {
-        if (auto item = nav_bar.SelectedItem()) show_page(item, true);
+        previous = next;
     });
-    auto initial_item = initial_tab == 1 ? nav_editor : (initial_tab == 2 ? nav_run : nav_general);
-    nav_bar.SelectedItem(initial_item);
-    show_page(initial_item, false);
 
     ContentDialog dialog;
     dialog.XamlRoot(Root().XamlRoot());
@@ -675,12 +669,17 @@ IAsyncAction MainWindow::ShowSettingsDialogAsync(int initial_tab) {
 
 fire_and_forget MainWindow::Settings_Click(IInspectable const&, RoutedEventArgs const&) {
     auto lifetime = get_strong();
-    co_await ShowSettingsDialogAsync(0);
+    co_await ShowSettingsDialogAsync(SettingsPage::General);
+}
+
+fire_and_forget MainWindow::ConfigureToolchain_Click(IInspectable const&, RoutedEventArgs const&) {
+    auto lifetime = get_strong();
+    co_await ShowSettingsDialogAsync(SettingsPage::Toolchains);
 }
 
 fire_and_forget MainWindow::ConfigureChecker_Click(IInspectable const&, RoutedEventArgs const&) {
     auto lifetime = get_strong();
-    co_await ShowSettingsDialogAsync(2);
+    co_await ShowSettingsDialogAsync(SettingsPage::Checker);
 }
 
 void MainWindow::UseExternalCheckerMenu_Click(IInspectable const&, RoutedEventArgs const&) {

@@ -100,7 +100,11 @@
                                 <KeyboardAccelerator Key="W" Modifiers="Control" />
                             </MenuFlyoutItem.KeyboardAccelerators>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Name="MenuCloseSavedItem" x:Uid="MenuCloseSaved" Click="CloseSavedTabs_Click" />
+                        <MenuFlyoutItem x:Name="MenuCloseSavedItem" x:Uid="MenuCloseSaved" Click="CloseSavedTabs_Click">
+                            <MenuFlyoutItem.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="W" Modifiers="Control,Menu" />
+                            </MenuFlyoutItem.KeyboardAccelerators>
+                        </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
                         <MenuFlyoutSubItem x:Uid="MenuRecovery">
                             <MenuFlyoutItem x:Name="MenuRetryRecoveryItem" x:Uid="MenuRetryRecovery" Click="RetryRecovery_Click" />
@@ -121,6 +125,11 @@
                             </MenuFlyoutItem.KeyboardAccelerators>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Name="MenuCutSourceItem" x:Uid="MenuCutSource" Click="EditSource_Click" />
+                        <MenuFlyoutItem x:Name="MenuCopySourceItem" x:Uid="MenuCopySource" Click="EditSource_Click" />
+                        <MenuFlyoutItem x:Name="MenuPasteSourceItem" x:Uid="MenuPasteSource" Click="EditSource_Click" />
+                        <MenuFlyoutItem x:Name="MenuSelectSourceItem" x:Uid="MenuSelectSource" Click="EditSource_Click" />
+                        <MenuFlyoutSeparator />
                         <ToggleMenuFlyoutItem x:Name="MenuWordWrapItem" x:Uid="MenuWordWrap" Click="ToggleWordWrap_Click">
                             <ToggleMenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="Z" Modifiers="Menu" />
@@ -130,32 +139,32 @@
                     </MenuBarItem>
 
                     <MenuBarItem x:Uid="MenuView">
-                        <MenuFlyoutItem x:Uid="MenuViewEditorOnly" Click="ViewEditorOnly_Click">
+                        <RadioMenuFlyoutItem x:Name="MenuViewEditorOnlyItem" x:Uid="MenuViewEditorOnly" GroupName="WorkspaceLayout" Click="ViewEditorOnly_Click">
                             <MenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="Number1" Modifiers="Control" />
                             </MenuFlyoutItem.KeyboardAccelerators>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Uid="MenuViewSplit" Click="ViewSplit_Click">
+                        </RadioMenuFlyoutItem>
+                        <RadioMenuFlyoutItem x:Name="MenuViewSplitItem" x:Uid="MenuViewSplit" GroupName="WorkspaceLayout" Click="ViewSplit_Click">
                             <MenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="Number2" Modifiers="Control" />
                             </MenuFlyoutItem.KeyboardAccelerators>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Uid="MenuViewTestsOnly" Click="ViewTestsOnly_Click">
+                        </RadioMenuFlyoutItem>
+                        <RadioMenuFlyoutItem x:Name="MenuViewTestsOnlyItem" x:Uid="MenuViewTestsOnly" GroupName="WorkspaceLayout" Click="ViewTestsOnly_Click">
                             <MenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="Number3" Modifiers="Control" />
                             </MenuFlyoutItem.KeyboardAccelerators>
-                        </MenuFlyoutItem>
+                        </RadioMenuFlyoutItem>
                         <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Uid="MenuToggleTestPanel" Click="ToggleTestPanel_Click">
                             <MenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="Y" Modifiers="Control,Shift" />
                             </MenuFlyoutItem.KeyboardAccelerators>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Uid="MenuCompanionInbox" Click="ToggleCompanionPane_Click">
+                        <ToggleMenuFlyoutItem x:Name="MenuCompanionInboxItem" x:Uid="MenuCompanionInbox" Click="ToggleCompanionPane_Click">
                             <MenuFlyoutItem.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="I" Modifiers="Control,Shift" />
                             </MenuFlyoutItem.KeyboardAccelerators>
-                        </MenuFlyoutItem>
+                        </ToggleMenuFlyoutItem>
                     </MenuBarItem>
 
                     <MenuBarItem x:Uid="MenuRun">
@@ -185,52 +194,73 @@
                                 <KeyboardAccelerator Key="T" Modifiers="Control,Shift" />
                             </MenuFlyoutItem.KeyboardAccelerators>
                         </MenuFlyoutItem>
+                        <MenuFlyoutSubItem x:Name="RunSamplesMenu" x:Uid="RunSamplesMenu">
+                            <MenuFlyoutItem x:Name="RunEnableAllItem" x:Uid="MenuEnableAllSamples" Click="EnableAllSamples_Click" />
+                            <MenuFlyoutItem x:Name="RunDisableAllItem" x:Uid="MenuDisableAllSamples" Click="DisableAllSamples_Click" />
+                            <MenuFlyoutItem x:Name="RunRemoveDisabledItem" x:Uid="MenuRemoveDisabledSamples" Click="RemoveDisabledSamples_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="RunCollapsePassedItem" x:Uid="MenuCollapsePassed" Click="CollapsePassedSamples_Click" />
+                            <MenuFlyoutItem x:Name="RunExpandAllItem" x:Uid="MenuExpandAll" Click="ExpandAllSamples_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="RunUseAllOutputsItem" x:Uid="MenuUseAllOutputs" Click="UseAllOutputs_Click" />
+                            <MenuFlyoutItem x:Name="RunDeleteAllSamplesItem" x:Uid="MenuDeleteAllSamples" Click="DeleteAllSamples_Click" />
+                        </MenuFlyoutSubItem>
+                        <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Name="MenuConfigureCheckerItem" x:Uid="MenuConfigureChecker" Click="ConfigureChecker_Click" />
                     </MenuBarItem>
 
                     <MenuBarItem x:Uid="MenuTools">
                         <MenuFlyoutItem x:Name="MenuSettingsItem" x:Uid="MenuSettings" Click="Settings_Click" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Name="MenuToolchainSettingsItem" x:Uid="MenuToolchainSettings" Click="ConfigureToolchain_Click" />
                         <MenuFlyoutItem x:Name="MenuRescanToolchainsItem" x:Uid="MenuRescanToolchains" Click="RescanToolchains_Click" />
+                        <MenuFlyoutSubItem x:Uid="MenuCompanionActions">
+                            <MenuFlyoutItem x:Name="MenuImportCompanionItem" x:Uid="MenuImportCompanion" Click="ImportCompanion_Click" />
+                            <MenuFlyoutItem x:Name="MenuRefreshCompanionItem" x:Uid="MenuRefreshCompanion" Click="RefreshCompanion_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="MenuStartCompanionItem" x:Uid="MenuStartCompanion" Click="StartCompanion_Click" />
+                            <MenuFlyoutItem x:Name="MenuStopCompanionItem" x:Uid="MenuStopCompanion" Click="StopCompanion_Click" />
+                        </MenuFlyoutSubItem>
                     </MenuBarItem>
                 </MenuBar>
 
-                <!-- Center: Language + Toolchain + Missing Hint + Contextual Quick Run (hidden when Inspector run bar is visible) -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <ComboBox x:Name="Profiles" x:Uid="Profiles" MinWidth="88" SelectionChanged="Profile_SelectionChanged" />
-                    <ComboBox x:Name="Toolchains" x:Uid="Toolchains" MinWidth="156" SelectionChanged="Toolchain_SelectionChanged" />
-                    <Button x:Name="ToolchainMissingButton"
-                            Style="{StaticResource FluentIconButtonStyle}"
-                            Padding="6,3"
-                            Visibility="Collapsed"
-                            Click="ConfigureChecker_Click">
-                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Grid Grid.Column="1" ColumnSpacing="6" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <ComboBox x:Name="Profiles" x:Uid="Profiles" MinWidth="88" MaxWidth="132" SelectionChanged="Profile_SelectionChanged" />
+                        <ComboBox x:Name="Toolchains" x:Uid="Toolchains" MinWidth="156" MaxWidth="216" SelectionChanged="Toolchain_SelectionChanged" />
+                        <Button x:Name="ToolchainMissingButton"
+                                x:Uid="ToolchainMissing"
+                                Style="{StaticResource FluentIconButtonStyle}"
+                                Visibility="Collapsed"
+                                Click="ConfigureToolchain_Click">
                             <InfoBadge Style="{StaticResource CriticalIconInfoBadgeStyle}" />
-                            <TextBlock x:Name="ToolchainAvailabilityText"
-                                       VerticalAlignment="Center"
-                                       FontSize="12"
-                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                        </StackPanel>
-                    </Button>
-                    <StackPanel x:Name="Commands" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Visibility="Collapsed">
-                        <Border Width="1" Height="16" Margin="4,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
-                        <Button x:Name="TopCompileButton" Style="{StaticResource FluentIconButtonStyle}" Click="Compile_Click" IsEnabled="False">
-                            <FontIcon Glyph="&#xE943;" FontSize="14" />
-                        </Button>
-                        <Button x:Name="TopRunButton" Style="{StaticResource FluentIconButtonStyle}" Click="Run_Click" IsEnabled="False">
-                            <FontIcon Glyph="&#xE768;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        </Button>
-                        <Button x:Name="TopStopButton" Style="{StaticResource FluentIconButtonStyle}" Click="Cancel_Click" IsEnabled="False" Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                <ProgressRing x:Name="TopRunRing" Width="12" Height="12" IsActive="False" />
-                                <FontIcon Glyph="&#xE71A;" FontSize="13" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                            </StackPanel>
                         </Button>
                     </StackPanel>
-                </StackPanel>
+
+                    <CommandBar Grid.Column="1" DefaultLabelPosition="Collapsed" ClosedDisplayMode="Compact"
+                                Background="Transparent" VerticalAlignment="Center" HorizontalContentAlignment="Right">
+                        <AppBarButton x:Name="TopNewButton" Icon="Add" Click="New_Click" DynamicOverflowOrder="3" IsEnabled="False" />
+                        <AppBarButton x:Name="TopOpenButton" Icon="Folder" Click="Open_Click" DynamicOverflowOrder="3" IsEnabled="False" />
+                        <AppBarButton x:Name="TopSaveButton" Icon="Save" Click="Save_Click" DynamicOverflowOrder="2" IsEnabled="False" />
+                        <AppBarSeparator x:Name="TopRunSeparator" DynamicOverflowOrder="1" Visibility="Collapsed" />
+                        <AppBarButton x:Name="TopCompileButton" Icon="Repair" Click="Compile_Click" DynamicOverflowOrder="1" Visibility="Collapsed" />
+                        <AppBarButton x:Name="TopRunOnlyButton" Icon="Forward" Click="RunOnly_Click" DynamicOverflowOrder="1" Visibility="Collapsed" />
+                        <AppBarButton x:Name="TopRunButton" Click="Run_Click" Visibility="Collapsed">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE768;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton x:Name="TopStopButton" Icon="Stop" Click="Cancel_Click" Visibility="Collapsed" />
+                    </CommandBar>
+                </Grid>
 
                 <!-- Right: Companion + Inspector Toggle + Animated Settings -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <ToggleButton x:Name="CompanionToggleButton"
+                    <ToggleButton x:Name="CompanionToggleButton" x:Uid="CompanionToggle"
                                   Style="{StaticResource FluentToolbarToggleButtonStyle}"
                                   Click="ToggleCompanionPane_Click">
                         <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
@@ -244,7 +274,7 @@
                             </InfoBadge>
                         </StackPanel>
                     </ToggleButton>
-                    <ToggleButton x:Name="InspectorToggleButton"
+                    <ToggleButton x:Name="InspectorToggleButton" x:Uid="InspectorToggle"
                                   Style="{StaticResource FluentToolbarToggleButtonStyle}"
                                   Click="InspectorToggle_Click"
                                   IsChecked="True">
@@ -433,15 +463,15 @@
                                             <FontIcon Glyph="&#xE712;" FontSize="12" />
                                             <Button.Flyout>
                                                 <MenuFlyout>
-                                                    <MenuFlyoutItem x:Name="MenuEnableAllSamplesItem" Click="EnableAllSamples_Click" />
-                                                    <MenuFlyoutItem x:Name="MenuDisableAllSamplesItem" Click="DisableAllSamples_Click" />
-                                                    <MenuFlyoutItem x:Name="MenuRemoveDisabledSamplesItem" Click="RemoveDisabledSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="MenuEnableAllSamplesItem" x:Uid="MenuEnableAllSamples" Click="EnableAllSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="MenuDisableAllSamplesItem" x:Uid="MenuDisableAllSamples" Click="DisableAllSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="MenuRemoveDisabledSamplesItem" x:Uid="MenuRemoveDisabledSamples" Click="RemoveDisabledSamples_Click" />
                                                     <MenuFlyoutSeparator />
-                                                    <MenuFlyoutItem x:Name="MenuCollapsePassedItem" Click="CollapsePassedSamples_Click" />
-                                                    <MenuFlyoutItem x:Name="MenuExpandAllSamplesItem" Click="ExpandAllSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="MenuCollapsePassedItem" x:Uid="MenuCollapsePassed" Click="CollapsePassedSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="MenuExpandAllSamplesItem" x:Uid="MenuExpandAllSamples" Click="ExpandAllSamples_Click" />
                                                     <MenuFlyoutSeparator />
-                                                    <MenuFlyoutItem x:Name="UseAllOutputsItem" Click="UseAllOutputs_Click" />
-                                                    <MenuFlyoutItem x:Name="DeleteAllSamplesItem" Click="DeleteAllSamples_Click" />
+                                                    <MenuFlyoutItem x:Name="UseAllOutputsItem" x:Uid="MenuUseAllOutputs" Click="UseAllOutputs_Click" />
+                                                    <MenuFlyoutItem x:Name="DeleteAllSamplesItem" x:Uid="MenuDeleteAllSamples" Click="DeleteAllSamples_Click" />
                                                 </MenuFlyout>
                                             </Button.Flyout>
                                         </Button>

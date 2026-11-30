@@ -27,6 +27,7 @@ struct MainWindow : MainWindowT<MainWindow> {
     winrt::fire_and_forget CloseTab_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget CloseSavedTabs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget Export_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void EditSource_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void Undo_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void Redo_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void ToggleWordWrap_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -49,6 +50,7 @@ struct MainWindow : MainWindowT<MainWindow> {
     void ExpandAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget UseAllOutputs_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget DeleteAllSamples_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    winrt::fire_and_forget ConfigureToolchain_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     winrt::fire_and_forget ConfigureChecker_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void UseExternalCheckerMenu_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void ComparisonPolicy_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -78,6 +80,7 @@ struct MainWindow : MainWindowT<MainWindow> {
     void SplitHandle_PointerExited(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
 
 private:
+    enum class SettingsPage { General, Editor, Toolchains, Checker };
     enum class ViewMode { EditorOnly, Split, TestsOnly };
     enum class CompanionFilter { All, Pending, Applied };
     enum class Command { New, Open, Save, SaveAs, SaveAll, Export };
@@ -224,7 +227,7 @@ private:
     Windows::Foundation::IAsyncAction CloseSavedTabsAsync();
     Windows::Foundation::IAsyncAction OpenDocumentAsync();
     Windows::Foundation::IAsyncAction ExportSnapshotAsync(std::shared_ptr<Document>);
-    Windows::Foundation::IAsyncAction ShowSettingsDialogAsync(int initial_tab = 0);
+    Windows::Foundation::IAsyncAction ShowSettingsDialogAsync(SettingsPage initial_page);
     Windows::Foundation::IAsyncAction ShowErrorAsync(std::wstring_view, winrt::hstring);
     Windows::Foundation::IAsyncOperation<Microsoft::UI::Xaml::Controls::ContentDialogResult> ShowNativeDialogAsync(Microsoft::UI::Xaml::Controls::ContentDialog);
     winrt::fire_and_forget OnClosing(Microsoft::UI::Windowing::AppWindow const&, Microsoft::UI::Windowing::AppWindowClosingEventArgs const&);
@@ -264,6 +267,7 @@ private:
     void SelectDocument(std::shared_ptr<Document> const&);
     void UpdateDocument(std::shared_ptr<Document> const&);
     void UpdateControls();
+    void SetCompanionPaneOpen(bool open);
     void SetViewMode(ViewMode mode);
     void UpdateLayoutModeButtons();
     void ApplyWorkspaceUiPreferences();

@@ -200,6 +200,7 @@
   <data xml:space="preserve" name="MenuConfigureChecker.Text">
     <value>Configure External Checker…</value>
   </data>
+  <data xml:space="preserve" name="MenuSettings.KeyboardAcceleratorTextOverride"><value>Ctrl+,</value></data>
   <data xml:space="preserve" name="MenuSettings.Text">
     <value>Settings…</value>
   </data>
@@ -268,9 +269,6 @@
   </data>
   <data xml:space="preserve" name="ToolchainPython">
     <value>Python</value>
-  </data>
-  <data xml:space="preserve" name="ToolchainMissingHint">
-    <value>Compiler not found</value>
   </data>
   <data xml:space="preserve" name="ToolchainAvailableFormat">
     <value>Available: {0}</value>
@@ -401,10 +399,10 @@
   <data xml:space="preserve" name="UseOutputAsExpected">
     <value>Use Output</value>
   </data>
-  <data xml:space="preserve" name="UseAllOutputsAsExpected">
+  <data xml:space="preserve" name="MenuUseAllOutputs.Text">
     <value>Use all outputs as expected</value>
   </data>
-  <data xml:space="preserve" name="DeleteAllSamples">
+  <data xml:space="preserve" name="MenuDeleteAllSamples.Text">
     <value>Delete all samples</value>
   </data>
   <data xml:space="preserve" name="CopyText">
@@ -630,7 +628,7 @@ Samples: {2}  |  Import: {3}</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
   <data name="SettingsTabGeneral" xml:space="preserve"><value>General</value></data>
   <data name="SettingsTabEditor" xml:space="preserve"><value>Editor</value></data>
-  <data name="SettingsTabRun" xml:space="preserve"><value>Run &amp; Toolchains</value></data>
+  <data name="SettingsTabToolchains" xml:space="preserve"><value>Toolchains</value></data>
   <data name="SettingsThemeLabel" xml:space="preserve"><value>Appearance</value></data>
   <data name="SettingsThemeSystem" xml:space="preserve"><value>System default</value></data>
   <data xml:space="preserve" name="SettingsThemeLight"><value>Light</value></data>
@@ -668,9 +666,9 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="CheckerModeExternalFormat"><value>External: {0}</value></data>
   <data xml:space="preserve" name="UseExternalCheckerMenu"><value>Use external checker</value></data>
   <data xml:space="preserve" name="ConfigureCheckerMenu"><value>Configure external checker…</value></data>
-  <data xml:space="preserve" name="EnableAllSamples"><value>Enable all samples</value></data>
-  <data xml:space="preserve" name="DisableAllSamples"><value>Disable all samples</value></data>
-  <data xml:space="preserve" name="RemoveDisabledSamples"><value>Remove disabled samples</value></data>
+  <data xml:space="preserve" name="MenuEnableAllSamples.Text"><value>Enable all samples</value></data>
+  <data xml:space="preserve" name="MenuDisableAllSamples.Text"><value>Disable all samples</value></data>
+  <data xml:space="preserve" name="MenuRemoveDisabledSamples.Text"><value>Remove disabled samples</value></data>
   <data xml:space="preserve" name="ToggleInspectorTip"><value>Toggle test inspector (Ctrl+Shift+Y)</value></data>
   <data xml:space="preserve" name="CompanionTip"><value>Competitive Companion inbox (Ctrl+Shift+I)</value></data>
   <data xml:space="preserve" name="SettingsTip"><value>Settings (Ctrl+,)</value></data>
@@ -686,7 +684,7 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="UseOutputTip"><value>Use output as expected output</value></data>
   <data xml:space="preserve" name="CopyTextTip"><value>Copy to clipboard</value></data>
   <data xml:space="preserve" name="CompanionFilterAllLabel"><value>All</value></data>
-  <data xml:space="preserve" name="ToolchainMissingTip"><value>Selected toolchain executable was not found. Click to open Run &amp; Toolchains settings.</value></data>
+  <data xml:space="preserve" name="ToolchainMissingTip"><value>Selected toolchain executable was not found. Click to open Toolchains settings.</value></data>
   <data xml:space="preserve" name="SettingsCopyPathTip"><value>Copy recovery file path</value></data>
   <data xml:space="preserve" name="SettingsVisualTip"><value>Visual editor</value></data>
   <data xml:space="preserve" name="SettingsJsonTip"><value>Raw JSON editor</value></data>
@@ -698,8 +696,8 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="StatusBarSplitTip"><value>Split view (Ctrl+2)</value></data>
   <data xml:space="preserve" name="StatusBarTestsOnlyTip"><value>Test cases only (Ctrl+3)</value></data>
   <data xml:space="preserve" name="CollapseSampleTip"><value>Collapse or expand sample</value></data>
-  <data xml:space="preserve" name="CollapsePassedSamples"><value>Collapse passed (AC) samples</value></data>
-  <data xml:space="preserve" name="ExpandAllSamples"><value>Expand all samples</value></data>
+  <data xml:space="preserve" name="MenuCollapsePassed.Text"><value>Collapse passed (AC) samples</value></data>
+  <data xml:space="preserve" name="MenuExpandAll.Text"><value>Expand all samples</value></data>
   <data xml:space="preserve" name="CompareExpectedTip"><value>Compare actual output against expected output</value></data>
   <data xml:space="preserve" name="ExpectedShortTitle"><value>Expected</value></data>
   <data xml:space="preserve" name="CheckerTooltip"><value>Checker &amp; output comparison policy</value></data>
@@ -708,4 +706,29 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="MoreCompanionTip"><value>Load more inbox items</value></data>
   <data xml:space="preserve" name="StartCompanionTip"><value>Start Companion HTTP listener</value></data>
   <data xml:space="preserve" name="StopCompanionTip"><value>Stop Companion HTTP listener</value></data>
+  <data xml:space="preserve" name="MenuCutSource.Text"><value>Cut Source Selection</value></data>
+  <data xml:space="preserve" name="MenuCopySource.Text"><value>Copy Source Selection</value></data>
+  <data xml:space="preserve" name="MenuPasteSource.Text"><value>Paste into Source</value></data>
+  <data xml:space="preserve" name="MenuSelectSource.Text"><value>Select All Source</value></data>
+  <data xml:space="preserve" name="MenuCutSource.KeyboardAcceleratorTextOverride"><value>Ctrl+X</value></data>
+  <data xml:space="preserve" name="MenuCopySource.KeyboardAcceleratorTextOverride"><value>Ctrl+C</value></data>
+  <data xml:space="preserve" name="MenuPasteSource.KeyboardAcceleratorTextOverride"><value>Ctrl+V</value></data>
+  <data xml:space="preserve" name="MenuSelectSource.KeyboardAcceleratorTextOverride"><value>Ctrl+A</value></data>
+  <data xml:space="preserve" name="RunSamplesMenu.Text"><value>Sample Actions</value></data>
+  <data xml:space="preserve" name="MenuToolchainSettings.Text"><value>Toolchain Settings…</value></data>
+  <data xml:space="preserve" name="MenuCompanionActions.Text"><value>Competitive Companion</value></data>
+  <data xml:space="preserve" name="MenuImportCompanion.Text"><value>Import Companion JSON…</value></data>
+  <data xml:space="preserve" name="MenuRefreshCompanion.Text"><value>Refresh Inbox</value></data>
+  <data xml:space="preserve" name="MenuStartCompanion.Text"><value>Start Listener</value></data>
+  <data xml:space="preserve" name="MenuStopCompanion.Text"><value>Stop Listener</value></data>
+  <data xml:space="preserve" name="SettingsBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Settings</value></data>
+  <data xml:space="preserve" name="CompanionToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Companion Inbox</value></data>
+  <data xml:space="preserve" name="InspectorToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Toggle Test Panel</value></data>
+  <data xml:space="preserve" name="ToolchainMissing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Selected toolchain unavailable</value></data>
+  <data xml:space="preserve" name="TopNewTip"><value>New file (Ctrl+N)</value></data>
+  <data xml:space="preserve" name="TopOpenTip"><value>Open file (Ctrl+O)</value></data>
+  <data xml:space="preserve" name="TopSaveTip"><value>Save (Ctrl+S)</value></data>
+  <data xml:space="preserve" name="TopRunOnlyTip"><value>Run without compiling (Ctrl+Shift+R)</value></data>
+  <data xml:space="preserve" name="TopRunInterpretedTip"><value>Run (Ctrl+R)</value></data>
+  <data xml:space="preserve" name="SettingsTabChecker"><value>Checker</value></data>
 </root>

@@ -88,19 +88,21 @@ MainWindow::MainWindow() {
     MenuCompareTrailingItem().Text(strings_.get(L"ComparisonTrailing"));
     MenuCompareStrictItem().Text(strings_.get(L"ComparisonStrict"));
     MenuCompareByteItem().Text(strings_.get(L"ComparisonByte"));
-    MenuEnableAllSamplesItem().Text(strings_.get(L"EnableAllSamples"));
-    MenuDisableAllSamplesItem().Text(strings_.get(L"DisableAllSamples"));
-    MenuRemoveDisabledSamplesItem().Text(strings_.get(L"RemoveDisabledSamples"));
-    MenuCollapsePassedItem().Text(strings_.get(L"CollapsePassedSamples"));
-    MenuExpandAllSamplesItem().Text(strings_.get(L"ExpandAllSamples"));
-    UseAllOutputsItem().Text(strings_.get(L"UseAllOutputsAsExpected"));
-    DeleteAllSamplesItem().Text(strings_.get(L"DeleteAllSamples"));
     StatusAutoPairButton().Content(box_value(strings_.get(L"StatusBarAutoPairOn")));
     StatusWrapButton().Content(box_value(strings_.get(L"StatusBarWrapOff")));
     SummaryBadgeText().Text(L"0/0");
 
+    TopNewButton().Label(MenuNewItem().Text());
+    TopOpenButton().Label(MenuOpenItem().Text());
+    TopSaveButton().Label(MenuSaveItem().Text());
+    TopCompileButton().Label(MenuCompileItem().Text());
+    TopRunOnlyButton().Label(MenuRunOnlyItem().Text());
+    TopStopButton().Label(MenuStopItem().Text());
+    ToolTipService::SetToolTip(TopNewButton(), box_value(strings_.get(L"TopNewTip")));
+    ToolTipService::SetToolTip(TopOpenButton(), box_value(strings_.get(L"TopOpenTip")));
+    ToolTipService::SetToolTip(TopSaveButton(), box_value(strings_.get(L"TopSaveTip")));
     ToolTipService::SetToolTip(TopCompileButton(), box_value(strings_.get(L"TopCompileTip")));
-    ToolTipService::SetToolTip(TopRunButton(), box_value(strings_.get(L"TopRunTip")));
+    ToolTipService::SetToolTip(TopRunOnlyButton(), box_value(strings_.get(L"TopRunOnlyTip")));
     ToolTipService::SetToolTip(TopStopButton(), box_value(strings_.get(L"TopStopTip")));
     ToolTipService::SetToolTip(CompanionToggleButton(), box_value(strings_.get(L"CompanionTip")));
     ToolTipService::SetToolTip(SettingsButton(), box_value(strings_.get(L"SettingsTip")));
@@ -142,8 +144,9 @@ MainWindow::MainWindow() {
         if (auto self = weak.get()) self->UpdateTitleBarInsets();
     });
 
+    // WinUI 1.7 cannot generate a shortcut label for VK_OEM_COMMA. The menu supplies it from resources.
     KeyboardAccelerator settings_acc;
-    settings_acc.Key(static_cast<Windows::System::VirtualKey>(188)); // VK_OEM_COMMA
+    settings_acc.Key(static_cast<Windows::System::VirtualKey>(VK_OEM_COMMA));
     settings_acc.Modifiers(Windows::System::VirtualKeyModifiers::Control);
     MenuSettingsItem().KeyboardAccelerators().Append(settings_acc);
 
@@ -588,6 +591,9 @@ void MainWindow::UpdateLayoutModeButtons() {
     apply(StatusEditorOnlyButton(), view_mode_ == ViewMode::EditorOnly);
     apply(StatusSplitButton(), view_mode_ == ViewMode::Split);
     apply(StatusTestsOnlyButton(), view_mode_ == ViewMode::TestsOnly);
+    MenuViewEditorOnlyItem().IsChecked(view_mode_ == ViewMode::EditorOnly);
+    MenuViewSplitItem().IsChecked(view_mode_ == ViewMode::Split);
+    MenuViewTestsOnlyItem().IsChecked(view_mode_ == ViewMode::TestsOnly);
 }
 
 void MainWindow::SetViewMode(ViewMode mode) {
@@ -621,7 +627,8 @@ void MainWindow::SetViewMode(ViewMode mode) {
     InspectorToggleButton().IsChecked(mode != ViewMode::EditorOnly);
     updating_ui_ = false;
     UpdateLayoutModeButtons();
-    UpdateControls();
+    if (mode == ViewMode::EditorOnly && companion_pane_open_) SetCompanionPaneOpen(false);
+    else UpdateControls();
     if (!initializing_ && previous == ViewMode::EditorOnly && mode != ViewMode::EditorOnly) {
         AnimateSlideFadeIn(RightPane(), 28.0f, 0.0f, 220);
     }
@@ -629,21 +636,28 @@ void MainWindow::SetViewMode(ViewMode mode) {
 
 void MainWindow::ViewEditorOnly_Click(IInspectable const&, RoutedEventArgs const&) { SetViewMode(ViewMode::EditorOnly); }
 void MainWindow::ViewSplit_Click(IInspectable const&, RoutedEventArgs const&) { SetViewMode(ViewMode::Split); }
-void MainWindow::ViewTestsOnly_Click(IInspectable const&, RoutedEventArgs const&) { SetViewMode(ViewMode::TestsOnly); }
-void MainWindow::ToggleTestPanel_Click(IInspectable const&, RoutedEventArgs const&) {
-    SetViewMode(view_mode_ == ViewMode::EditorOnly ? ViewMode::Split : ViewMode::EditorOnly);
+void MainWindow::ViewTestsOnly_Click(IInspectable const&, RoutedEventArgs const&) {
+    SetCompanionPaneOpen(false);
+    SetViewMode(ViewMode::TestsOnly);
 }
-void MainWindow::InspectorToggle_Click(IInspectable const&, RoutedEventArgs const&) {
-    if (updating_ui_) return;
+void MainWindow::ToggleTestPanel_Click(IInspectable const&, RoutedEventArgs const&) {
     SetViewMode(view_mode_ == ViewMode::Split ? ViewMode::EditorOnly : ViewMode::Split);
 }
+void MainWindow::InspectorToggle_Click(IInspectable const& sender, RoutedEventArgs const& args) {
+    if (!updating_ui_) ToggleTestPanel_Click(sender, args);
+}
 void MainWindow::ToggleCompanionPane_Click(IInspectable const&, RoutedEventArgs const&) {
-    companion_pane_open_ = !companion_pane_open_;
-    CompanionToggleButton().IsChecked(companion_pane_open_);
+    SetCompanionPaneOpen(!companion_pane_open_);
+}
+void MainWindow::SetCompanionPaneOpen(bool open) {
+    if (companion_pane_open_ == open) return;
+    companion_pane_open_ = open;
+    CompanionToggleButton().IsChecked(open);
+    MenuCompanionInboxItem().IsChecked(open);
     TestsPane().Visibility(companion_pane_open_ ? Visibility::Collapsed : Visibility::Visible);
     CompanionPane().Visibility(companion_pane_open_ ? Visibility::Visible : Visibility::Collapsed);
-    if (companion_pane_open_ && view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
-    UpdateControls();
+    if (open && view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
+    else UpdateControls();
     if (!initializing_) {
         if (companion_pane_open_) AnimateSlideFadeIn(CompanionPane(), 20.0f, 0.0f, 200);
         else AnimateSlideFadeIn(TestsPane(), -20.0f, 0.0f, 200);
@@ -1239,19 +1253,36 @@ void MainWindow::UpdateControls() {
     CheckerMenuButton().IsEnabled(initialized_ && !shutting_down_ && !running);
     UpdateCheckerMenuState(document);
 
-    MenuNewItem().IsEnabled(file_ops_ready && WorkspaceMutable());
-    MenuOpenItem().IsEnabled(file_ops_ready && WorkspaceMutable());
-    MenuSaveItem().IsEnabled(file_ops_ready && WorkspaceMutable() && editor_ready);
+    bool const can_manage_files = file_ops_ready && WorkspaceMutable();
+    MenuNewItem().IsEnabled(can_manage_files);
+    MenuOpenItem().IsEnabled(can_manage_files);
+    MenuSaveItem().IsEnabled(can_manage_files && editor_ready);
+    TopNewButton().IsEnabled(can_manage_files);
+    TopOpenButton().IsEnabled(can_manage_files);
+    TopSaveButton().IsEnabled(can_manage_files && editor_ready);
     MenuSaveAsItem().IsEnabled(file_ops_ready && WorkspaceMutable() && editor_ready);
     MenuSaveAllItem().IsEnabled(file_ops_ready && WorkspaceMutable());
     MenuCloseTabItem().IsEnabled(file_ops_ready && WorkspaceMutable() && document != nullptr);
     MenuCloseSavedItem().IsEnabled(file_ops_ready && WorkspaceMutable());
     MenuExportSnapshotItem().IsEnabled(file_ops_ready && editor_ready);
-    MenuUndoItem().IsEnabled(editor_ready && WorkspaceMutable() && document->adapter->can_undo());
-    MenuRedoItem().IsEnabled(editor_ready && WorkspaceMutable() && document->adapter->can_redo());
+    bool const source_visible = editor_ready && !shutting_down_ && view_mode_ != ViewMode::TestsOnly;
+    bool const source_editable = source_visible && WorkspaceMutable() && document->adapter->committed_available();
+    bool const source_selected = source_visible && document->adapter->has_selection();
+    MenuUndoItem().IsEnabled(source_editable && document->adapter->can_undo());
+    MenuRedoItem().IsEnabled(source_editable && document->adapter->can_redo());
+    MenuCutSourceItem().IsEnabled(source_editable && source_selected);
+    MenuCopySourceItem().IsEnabled(source_selected);
+    MenuPasteSourceItem().IsEnabled(source_editable);
+    MenuSelectSourceItem().IsEnabled(source_visible && document->adapter->length() > 0);
     MenuWordWrapItem().IsEnabled(initialized_ && WorkspaceMutable());
     MenuAutoPairItem().IsEnabled(initialized_ && WorkspaceMutable());
-    MenuSettingsItem().IsEnabled(initialized_ && !shutting_down_);
+    bool const settings_ready = initialized_ && !shutting_down_;
+    MenuSettingsItem().IsEnabled(settings_ready);
+    SettingsButton().IsEnabled(settings_ready);
+    MenuToolchainSettingsItem().IsEnabled(settings_ready);
+    MenuRescanToolchainsItem().IsEnabled(settings_ready && WorkspaceMutable() && !busy_);
+    MenuConfigureCheckerItem().IsEnabled(settings_ready && !running);
+    ToolchainMissingButton().IsEnabled(settings_ready);
 
     for (auto const& value : documents_) {
         value->tab.IsClosable(WorkspaceMutable());
@@ -1269,44 +1300,45 @@ void MainWindow::UpdateControls() {
 
     auto const* tc = document ? FindToolchain(document->toolchain) : nullptr;
     bool const compiled_tc = tc && RunnerConfiguration::is_compiled_toolchain(tc->profile);
-    if (tc) {
-        auto const* probe = FindProbe(tc->id);
-        if (probe && !probe->available) {
-            ToolchainAvailabilityText().Text(strings_.get(L"ToolchainMissingHint"));
-            ToolchainMissingButton().Visibility(Visibility::Visible);
-        } else {
-            ToolchainMissingButton().Visibility(Visibility::Collapsed);
-        }
-    } else {
-        ToolchainMissingButton().Visibility(Visibility::Collapsed);
-    }
+    auto const* probe = tc ? FindProbe(tc->id) : nullptr;
+    bool const missing_toolchain = probe && !probe->available;
+    ToolchainMissingButton().Visibility(missing_toolchain ? Visibility::Visible : Visibility::Collapsed);
 
     bool const can_run_base = initialized_ && core_ready_ && !shutting_down_ && !persistence_gate_.final_active() &&
-                              editor_ready && !document->test_text_tracking_failed && !document->run_active &&
-                              document->run_capability == cpn::windows::CompanionRunCapability::ordinary;
-    bool const has_artifact = compiled_tc && document && document->compiled_artifact &&
+                              editor_ready && tc && !missing_toolchain && !document->test_text_tracking_failed &&
+                              !running && document->run_capability == cpn::windows::CompanionRunCapability::ordinary;
+    std::error_code artifact_error;
+    bool const has_artifact = compiled_tc && document->compiled_artifact &&
                               document->compiled_artifact->toolchain_id == document->toolchain &&
-                              tc && document->compiled_artifact->toolchain_dump == tc->profile.dump() &&
-                              std::filesystem::is_regular_file(document->compiled_artifact->path);
+                              document->compiled_artifact->toolchain_dump == tc->profile.dump() &&
+                              std::filesystem::is_regular_file(document->compiled_artifact->path, artifact_error);
+    bool const can_compile = can_run_base && compiled_tc;
+    bool const can_run_only = can_compile && has_artifact;
+    bool const stop_enabled = running && !document->cancel_requested;
 
-    bool const running_active = !shutting_down_ && document && document->run_active;
-    bool const stop_enabled = running_active && !document->cancel_requested;
+    RunProgressBar().Opacity(running ? 1.0 : 0.0);
+    SummaryProgressRing().IsActive(running);
+    SummaryProgressRing().Visibility(running ? Visibility::Visible : Visibility::Collapsed);
 
-    RunProgressBar().Opacity(running_active ? 1.0 : 0.0);
-    SummaryProgressRing().IsActive(running_active);
-    SummaryProgressRing().Visibility(running_active ? Visibility::Visible : Visibility::Collapsed);
-    TopRunRing().IsActive(running_active);
-
-    bool const show_contextual_commands = (view_mode_ == ViewMode::EditorOnly) || companion_pane_open_;
-    Commands().Visibility(show_contextual_commands ? Visibility::Visible : Visibility::Collapsed);
-    TopCompileButton().Visibility(compiled_tc && !running_active ? Visibility::Visible : Visibility::Collapsed);
-    TopCompileButton().IsEnabled(can_run_base && compiled_tc);
-    TopRunButton().Visibility(!running_active ? Visibility::Visible : Visibility::Collapsed);
+    bool const show_quick_run = document && (view_mode_ == ViewMode::EditorOnly || companion_pane_open_);
+    TopRunSeparator().Visibility(show_quick_run ? Visibility::Visible : Visibility::Collapsed);
+    TopCompileButton().Visibility(show_quick_run && compiled_tc && !running ? Visibility::Visible : Visibility::Collapsed);
+    TopCompileButton().IsEnabled(can_compile);
+    TopRunOnlyButton().Visibility(TopCompileButton().Visibility());
+    TopRunOnlyButton().IsEnabled(can_run_only);
+    TopRunButton().Visibility(show_quick_run && !running ? Visibility::Visible : Visibility::Collapsed);
     TopRunButton().IsEnabled(can_run_base);
-    TopStopButton().Visibility(running_active ? Visibility::Visible : Visibility::Collapsed);
+    TopStopButton().Visibility(show_quick_run && running ? Visibility::Visible : Visibility::Collapsed);
     TopStopButton().IsEnabled(stop_enabled);
 
-    if (running_active) {
+    auto const run_label = strings_.get(compiled_tc ? L"CompileAndRunBtnText" : L"RunOnlyBtnText");
+    MenuCompileAndRunItem().Text(run_label);
+    if (TopRunButton().Label() != run_label) {
+        TopRunButton().Label(run_label);
+        ToolTipService::SetToolTip(TopRunButton(), box_value(strings_.get(compiled_tc ? L"TopRunTip" : L"TopRunInterpretedTip")));
+    }
+
+    if (running) {
         CompileButton().Visibility(Visibility::Collapsed);
         RunOnlyButton().Visibility(Visibility::Collapsed);
         RunButton().Visibility(Visibility::Collapsed);
@@ -1315,9 +1347,9 @@ void MainWindow::UpdateControls() {
     } else if (compiled_tc) {
         CancelButton().Visibility(Visibility::Collapsed);
         CompileButton().Visibility(Visibility::Visible);
-        CompileButton().IsEnabled(can_run_base);
+        CompileButton().IsEnabled(can_compile);
         RunOnlyButton().Visibility(Visibility::Visible);
-        RunOnlyButton().IsEnabled(can_run_base && has_artifact);
+        RunOnlyButton().IsEnabled(can_run_only);
         RunButton().Visibility(Visibility::Visible);
         RunButton().IsEnabled(can_run_base);
         Grid::SetColumn(RunButton(), 2);
@@ -1334,8 +1366,10 @@ void MainWindow::UpdateControls() {
         CompileAndRunBtnLabel().Text(strings_.get(L"RunOnlyBtnText"));
     }
 
-    MenuCompileItem().IsEnabled(can_run_base && compiled_tc);
-    MenuRunOnlyItem().IsEnabled(can_run_base && (!compiled_tc || has_artifact));
+    MenuCompileItem().Visibility(compiled_tc ? Visibility::Visible : Visibility::Collapsed);
+    MenuRunOnlyItem().Visibility(MenuCompileItem().Visibility());
+    MenuCompileItem().IsEnabled(can_compile);
+    MenuRunOnlyItem().IsEnabled(can_run_only);
     MenuCompileAndRunItem().IsEnabled(can_run_base);
     MenuStopItem().IsEnabled(stop_enabled);
     MenuAddSampleItem().IsEnabled(metadata_mutable);
@@ -1348,14 +1382,26 @@ void MainWindow::UpdateControls() {
         [](auto const& t) { return t->collapsed; });
     bool const has_passed = document && document->result && std::any_of(document->result->tests.begin(), document->result->tests.end(),
         [](auto const& r) { return r.verdict == "AC"; });
-    MenuEnableAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
-    MenuDisableAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
-    MenuRemoveDisabledSamplesItem().IsEnabled(metadata_mutable && has_disabled);
-    MenuCollapsePassedItem().IsEnabled(has_tests && has_passed);
-    MenuExpandAllSamplesItem().IsEnabled(has_tests && has_collapsed);
-    UseAllOutputsItem().IsEnabled(metadata_mutable && has_tests && document && IsResultCurrent(document));
-    DeleteAllSamplesItem().IsEnabled(metadata_mutable && has_tests);
-    MoreSamplesButton().IsEnabled(initialized_ && !shutting_down_ && has_tests);
+    bool const samples_ready = initialized_ && !shutting_down_ && has_tests;
+    bool const can_change_samples = metadata_mutable && has_tests;
+    bool const can_use_outputs = can_change_samples && IsResultCurrent(document) &&
+        std::any_of(document->tests.begin(), document->tests.end(),
+            [](auto const& test) { return test->last_output_adoptable && !test->expected_binary; });
+    RunSamplesMenu().IsEnabled(samples_ready);
+    MoreSamplesButton().IsEnabled(samples_ready);
+
+    auto set_sample_action = [](MenuFlyoutItem const& inspector, MenuFlyoutItem const& menu, bool enabled) {
+        inspector.IsEnabled(enabled);
+        menu.IsEnabled(enabled);
+    };
+    set_sample_action(MenuEnableAllSamplesItem(), RunEnableAllItem(), can_change_samples && has_disabled);
+    set_sample_action(MenuDisableAllSamplesItem(), RunDisableAllItem(), can_change_samples &&
+        std::any_of(document->tests.begin(), document->tests.end(), [](auto const& test) { return test->enabled_value; }));
+    set_sample_action(MenuRemoveDisabledSamplesItem(), RunRemoveDisabledItem(), can_change_samples && has_disabled);
+    set_sample_action(MenuCollapsePassedItem(), RunCollapsePassedItem(), samples_ready && has_passed);
+    set_sample_action(MenuExpandAllSamplesItem(), RunExpandAllItem(), samples_ready && has_collapsed);
+    set_sample_action(UseAllOutputsItem(), RunUseAllOutputsItem(), can_use_outputs);
+    set_sample_action(DeleteAllSamplesItem(), RunDeleteAllSamplesItem(), can_change_samples);
 
     UpdateRecoveryControls();
     UpdateCompanionControls();
@@ -1402,7 +1448,7 @@ void MainWindow::StartRunWithMode(std::shared_ptr<Document> const& document, std
         }
 
         if (view_mode_ == ViewMode::EditorOnly) SetViewMode(ViewMode::Split);
-        if (companion_pane_open_) ToggleCompanionPane_Click(nullptr, nullptr);
+        SetCompanionPaneOpen(false);
 
         cpn::windows::RunRequest request;
         request.token = identity();
@@ -1558,14 +1604,27 @@ hstring MainWindow::RenderBytes(std::string_view value) const {
     return hstring{result};
 }
 
+void MainWindow::EditSource_Click(IInspectable const& sender, RoutedEventArgs const&) {
+    auto const document = CurrentDocument();
+    if (!document || !document->adapter || shutting_down_ || view_mode_ == ViewMode::TestsOnly) return;
+    auto const& editor = document->adapter;
+    if (sender == MenuCopySourceItem()) editor->copy();
+    else if (sender == MenuSelectSourceItem()) editor->select_all();
+    else if (WorkspaceMutable()) {
+        if (sender == MenuCutSourceItem()) editor->cut();
+        else if (sender == MenuPasteSourceItem()) editor->paste();
+    }
+    editor->focus();
+}
+
 void MainWindow::Undo_Click(IInspectable const&, RoutedEventArgs const&) {
-    if (auto doc = CurrentDocument(); doc && doc->adapter && WorkspaceMutable()) {
+    if (auto doc = CurrentDocument(); doc && MenuUndoItem().IsEnabled()) {
         doc->adapter->undo();
         UpdateControls();
     }
 }
 void MainWindow::Redo_Click(IInspectable const&, RoutedEventArgs const&) {
-    if (auto doc = CurrentDocument(); doc && doc->adapter && WorkspaceMutable()) {
+    if (auto doc = CurrentDocument(); doc && MenuRedoItem().IsEnabled()) {
         doc->adapter->redo();
         UpdateControls();
     }

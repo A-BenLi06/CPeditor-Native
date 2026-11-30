@@ -325,6 +325,11 @@ bool WinUIEditAdapter::composition_active() const { return control_.IsCompositio
 void WinUIEditAdapter::focus() { control_.Focus(winrt::Microsoft::UI::Xaml::FocusState::Programmatic); }
 void WinUIEditAdapter::undo() { if (editor_ && !editor_.ReadOnly() && editor_.CanUndo()) editor_.Undo(); }
 void WinUIEditAdapter::redo() { if (editor_ && !editor_.ReadOnly() && editor_.CanRedo()) editor_.Redo(); }
+void WinUIEditAdapter::cut() { if (has_selection() && !editor_.ReadOnly() && committed_available()) editor_.Cut(); }
+void WinUIEditAdapter::copy() { if (has_selection()) editor_.Copy(); }
+void WinUIEditAdapter::paste() { if (editor_ && !editor_.ReadOnly() && committed_available() && editor_.CanPaste()) editor_.Paste(); }
+void WinUIEditAdapter::select_all() { if (editor_) editor_.SelectAll(); }
+bool WinUIEditAdapter::has_selection() const { return editor_ && !editor_.SelectionEmpty(); }
 bool WinUIEditAdapter::can_undo() const { return editor_ && editor_.CanUndo(); }
 bool WinUIEditAdapter::can_redo() const { return editor_ && editor_.CanRedo(); }
 bool WinUIEditAdapter::dirty() const {

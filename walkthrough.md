@@ -817,3 +817,12 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
   - **Release x64（`pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`）**：退出码 `0`，`automatedPassed: true`、`appBuildCompleted: true`、`deploymentCompleted: true`、`activationRequested: true`，Core CTest **17/17** 与 4 组便携测试通过，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**。
   - **实机驻留核验**：Release 包 `CPEditorNative.Windows.M0`（`0.1.1.0` / `X64`）在 `out\windows\x64\Release\layout` 激活并稳定运行（`PID 30448`，间隔复查 `Responding=True`，加载 `Microsoft.UI.Xaml.dll`、`Microsoft.UI.Windowing.Core.dll`、`Microsoft.UI.Xaml.Controls.dll`、`WinUIEditor.dll`、`Microsoft.UI.Composition.OSSupport.dll`、`Microsoft.UI.Windowing.dll`，`Application` 日志 `1000`/`1001` 崩溃事件数为 **0**）；窗口保留在桌面供交互目视验收。
   - **基线与版本核对**：`references/cpeditor`（`-77e563b4`）、`third_party/WinUIEdit`（`d9f60dbca`）与 `third_party/json` 均保持干净未修改，版本号保持 `0.1.1`。
+
+## 2026-11-30T11:25:45.7460805+08:00 — 补齐 Windows 工具栏与菜单命令
+
+- 工具栏改用 WinUI 原生 `CommandBar`，增加新建、打开、保存及 C++ 仅运行。编辑器独占或 Companion 打开时显示快速运行，空间不足时将操作移入溢出菜单。工具栏、Run 菜单和测试面板复用同一运行入口，按工具链能力、可用性、编译产物和任务状态启用。Python 使用单一 `Run` 操作。
+- Edit 增加当前源码的剪切、复制、粘贴与全选，复用 WinUIEdit 的原生选区和剪贴板。View 菜单同步布局及 Companion 选中状态，测试面板的菜单、快捷键和工具栏使用同一切换逻辑。Run 增加样例管理，Tools 增加工具链设置和 Companion 导入、刷新与监听入口。命令文案、提示和辅助功能名称使用 `Resources.resw`。
+- Tools 和缺失工具链徽章直达 Toolchains，Checker 命令直达独立设置页。实测发现 WinUI 1.7 在 Tools 展开时尝试为 `VK_OEM_COMMA` 生成标签并崩溃。使用框架支持的本地化 `KeyboardAcceleratorTextOverride` 显示 `Ctrl+,`，复验菜单和快捷键均可用，最终构建激活后应用程序日志没有新增崩溃。 [WinUI 上游问题](https://github.com/microsoft/microsoft-ui-xaml/issues/708)
+- 在 Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 上执行 Release x64 的 `tools/windows/verify.ps1`。Core CTest 17/17、committed text、Core Adapter、Session、Companion 全部通过，WinUI 宿主构建 0 错误、0 警告。
+- 在独立恢复工作区实测工具栏文件操作、源码全选／剪切／粘贴及落盘，保存的 C++ 测试文件为 116 字节。在 785 像素宽窗口确认溢出菜单并用它打开 Python 文件，输入 `7` 得到 `14`。C++ 快速编译后仅运行可用，输入 `21` 得到 `42`，从 Run 菜单采用输出为期望值后得到 `1/1 AC`。`Shift+F5` 验证任务进入 `Cancelled`。另核对三种布局及选中状态、本机缺失 GCC 时的运行禁用和直达设置、Checker 路由、Companion 导入徽章及菜单启动和停止回环监听。最终构建再次在 Companion 模式从工具栏触发编译运行，得到 `1/1 AC`。
+- 测试后已恢复部署目录的默认恢复配置。命令场景纳入 `tools/windows/verification-scenarios.json`，自动报告和桌面证据分别保存在 `out/windows/x64/Release/verification-report.json` 和 `out/windows/x64/Release/workspace-commands-qa/`。本轮验证范围是 Windows 命令入口。

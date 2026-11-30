@@ -162,10 +162,18 @@ cpn::CompanionInboxItem const* MainWindow::SelectedCompanionItem() {
 }
 void MainWindow::UpdateCompanionControls() {
     const bool ready = initialized_ && companion_available_ && companion_worker_ && !shutting_down_ && !busy_ && !companion_operating_ && !recovery_copying_ && !persistence_gate_.final_active();
-    ImportCompanionButton().IsEnabled(ready && WorkspaceMutable());
-    RefreshCompanionButton().IsEnabled(ready); MoreCompanionButton().IsEnabled(ready && companion_page_.has_more);
-    StartCompanionButton().IsEnabled(ready && !companion_listener_.running);
-    StopCompanionButton().IsEnabled(ready && companion_listener_.has_listener);
+    bool const can_import = ready && WorkspaceMutable();
+    bool const can_start = ready && !companion_listener_.running;
+    bool const can_stop = ready && companion_listener_.has_listener;
+    ImportCompanionButton().IsEnabled(can_import);
+    MenuImportCompanionItem().IsEnabled(can_import);
+    RefreshCompanionButton().IsEnabled(ready);
+    MenuRefreshCompanionItem().IsEnabled(ready);
+    MoreCompanionButton().IsEnabled(ready && companion_page_.has_more);
+    StartCompanionButton().IsEnabled(can_start);
+    MenuStartCompanionItem().IsEnabled(can_start);
+    StopCompanionButton().IsEnabled(can_stop);
+    MenuStopCompanionItem().IsEnabled(can_stop);
     auto item = SelectedCompanionItem();
     bool may_apply = WorkspaceMutable();
     if (!may_apply && item && companion_page_.inbox_id) {
