@@ -856,3 +856,10 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 实测 Release x64。Core CTest 17/17、committed text、Core Adapter、Session、Companion 和 WinUI 宿主构建均通过，宿主构建 0 警告、0 错误。
 - 在已有框架的目标机校验三项签名、包身份、版本及架构，从解压目录运行 Install.ps1，把 0.1.1.0 注册更新至 0.1.2.0。实际启动进程来自解压目录，恢复已有标签并可通过 Ctrl+, 打开设置，实测期间 0 条新增应用崩溃事件。最终 ZIP 内除修订过的安装说明外，40 个文件逐一校验，与实测载荷一致。全新机器依赖安装未实测。
 - 本地发版产物和日志位于 out/releases/v0.1.2/。Windows x64 ZIP 的 SHA-256 为 ef45f69d12b512334a98ad058424096692cf12c822fa2e7b42926ab6817917a6。
+
+## 2026-12-01T15:18:57.6131643+08:00 — v0.1.2 Windows x64 MSIX 测试包
+
+- 对照 GitHub 已发布 ZIP 的 SHA-256 获取 v0.1.2 Windows x64 载荷，用 Windows SDK MakeAppx 生成 0.1.2.0 MSIX，沿用同一应用标识、平台配置和发布版本。包内收录项目与依赖许可。
+- 以匹配清单 Publisher 的项目自签名测试证书签名。测试 ZIP 包含 MSIX、公钥证书、三个微软签名运行时、安装说明与 SHA-256 清单。测试者可将证书导入本地计算机的 Trusted People，再通过应用安装程序打开 MSIX。[Microsoft 测试证书指南](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide)
+- 在 Windows 10 22H2 x64 上用 SDK 解包并逐个比对 36 个载荷文件，验证 CMS 签名与随包证书一致。三个框架 Authenticode 验证通过，重新解压 ZIP 后校验和全部一致。构建机没有导入证书，SignTool 系统信任验证返回未受信任。Windows 11 26H2 安装留给目标机检阅。
+- 产物位于 out/releases/v0.1.2/msix-test/。MSIX SHA-256 为 bb401c626dccf608e959f92491282934bc3501fa6ce8024a66aa41396f0f9e0c，测试 ZIP SHA-256 为 647213f0729ef7ccb1f5911cc1b22961b722af4c603d425e5a1f93fa8b9f02c9。
