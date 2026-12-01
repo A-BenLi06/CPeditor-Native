@@ -848,3 +848,11 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - 工具链和 Checker 使用原生 Expander 收纳 Visual／JSON 表单。菜单和工具链警告能展开并定位对应分组。应用和校验反馈跟随表单。返回时重新显示原来的工作区视图，保留已经加载的源码与会话状态。
 - Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 执行 tools/windows/verify.ps1 -Configuration Release -Platform x64。Core CTest 17/17、committed text、Core Adapter、Session 和 Companion 均通过，WinUI 宿主构建 0 警告、0 错误。
 - 在隔离工作区通过齿轮和 Ctrl+, 打开设置页。1346 × 853 像素宽窗中，浅、深主题各 7 条紧凑设置行的填充区域均为 64 像素高（不含边框）。609 × 853 像素窄窗可换行并纵向滚动到恢复路径。验证了 Tools 与 Run 的分组直达、工具链 Visual 和 Checker JSON 应用反馈、Back 与 Esc 返回，以及返回时源码、选区、撤销／重做、分栏和换行偏好。测试期间没有新增应用崩溃事件，已恢复部署目录的默认恢复配置。记录见 out/windows/x64/Release/verification-report.json，14 张桌面证据位于 out/windows/x64/Release/settings-page-qa/。
+
+## 2026-12-01T15:07:46.2466096+08:00 — v0.1.2 Windows x64 预览发版
+
+- 将 CMake 与两端清单同步至 0.1.2，Windows 包版本为 0.1.2.0，macOS 内部构建号为 3。本次仅构建并发布 Windows x64，macOS 下载仍指向 v0.1.1。
+- 从已验证的 Release x64 构建配方生成安装 ZIP，携带三项原样的 Microsoft 签名框架、注册脚本、许可证与 SHA-256。MSVC 配置使用仓库默认模板，启动时由已有工具链发现逻辑配置目标机路径。开发布局沿用应用的包标识，便于升级保留工作区。[Microsoft 开发布局说明](https://learn.microsoft.com/en-us/windows/apps/develop/testing/loose-file-registration)
+- Windows 10 22H2 专业工作站版（19045，x64）、PowerShell 7.6.9 实测 Release x64。Core CTest 17/17、committed text、Core Adapter、Session、Companion 和 WinUI 宿主构建均通过，宿主构建 0 警告、0 错误。
+- 在已有框架的目标机校验三项签名、包身份、版本及架构，从解压目录运行 Install.ps1，把 0.1.1.0 注册更新至 0.1.2.0。实际启动进程来自解压目录，恢复已有标签并可通过 Ctrl+, 打开设置，实测期间 0 条新增应用崩溃事件。最终 ZIP 内除修订过的安装说明外，40 个文件逐一校验，与实测载荷一致。全新机器依赖安装未实测。
+- 本地发版产物和日志位于 out/releases/v0.1.2/。Windows x64 ZIP 的 SHA-256 为 ef45f69d12b512334a98ad058424096692cf12c822fa2e7b42926ab6817917a6。

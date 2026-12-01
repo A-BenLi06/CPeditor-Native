@@ -1,13 +1,13 @@
 # CPEditor-Native
 
-[![Release v0.1.1](https://img.shields.io/badge/release-v0.1.1%20Pre--release-blue)](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)
+[![Release v0.1.2](https://img.shields.io/badge/release-v0.1.2%20Pre--release-blue)](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.2)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![macOS CI](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/macos.yml/badge.svg)](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/macos.yml)
 [![Windows CI](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml/badge.svg)](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml)
 
 **面向算法竞赛的原生桌面编辑器：** Windows 采用 **WinUI 3 + C++/WinRT**，macOS 采用 **SwiftUI + AppKit**，两端共享**不依赖 Qt 的 C++20 竞赛引擎（Core）**，通过版本化稳定 C ABI 协调编译、运行、判题、会话恢复与 Competitive Companion 导入。
 
-> **当前发布**：[`v0.1.1` Pre-release](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1) 已提供 **macOS Apple Silicon（arm64）** 预览应用压缩包与校验文件（升级 Xcode 风格全高 Inspector、Liquid Glass 拖动排序胶囊标签栏、单一右上角按钮与圆角测试卡片，并修复 CE 编译错误渲染空白问题）；Windows WinUI 3 版本已在主要目标机 Windows 10 22H2 完成功能接入与 Debug 部署启动／Release x64 构建验证，交互桌面与手工验收矩阵仍在补全，暂不发布 Windows 安装包。
+> **当前下载**：Windows x64 使用 [v0.1.2 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.2) 与 [Windows 安装说明](docs/releases/v0.1.2.md#下载与安装)。macOS Apple Silicon（arm64）使用 [v0.1.1 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)。
 
 ---
 
@@ -74,7 +74,7 @@ brew install gcc
 | --- | --- | --- |
 | **共享 C++20 Core** | 已可独立构建并测试 | 不依赖 Qt 与 UI 框架；涵盖领域模型、文本比较、POSIX/Win32 子进程、外部 Checker、会话恢复、Companion 收件箱／回环 HTTP 与有界 C ABI 1；Release CTest **17/17** 通过 |
 | **macOS 原生应用** | **v0.1.1 预览可用** | SwiftUI + AppKit 双编辑器适配器；macOS 27.0.1 arm64 Release 测试 **18 套件 114/114** 通过（含 `bits/stdc++.h` 真实 G++ 编译运行与 CE Inspector 非空白像素回归）、严格签名通过、6 场景实机截图核验；macOS 26 / Intel / 系统中文 IME 候选窗待验 |
-| **Windows 原生应用** | **WinUI 3 版本已接入并通过本机部署启动/构建** | **主要目标平台为 Windows 10 22H2 专业工作站版**（WinUI 3 + C++/WinRT + WinUIEdit）；已对齐基础竞赛工作台能力（分栏三视图、Compile/Run 分离、Output 先行对照、外部 Checker、运行时编译器发现、Fluent Settings、编辑辅助与 Companion 筛选）；此前已在 Windows 10 19045/161 x64（VS 2026 Build Tools v145）通过 Debug 部署启动、Release 0 警告 0 错误构建及 Core 17/17 + 原生桥接测试；交互桌面视觉、系统中文 IME、高 DPI 与 UU 远程实测待人工执行，本轮不提供安装包 |
+| **Windows 原生应用** | **v0.1.2 x64 预览可用** | Windows 10 22H2 专业工作站版验证通过 Release x64 构建、Core 17/17 和原生桥接套件。支持分栏三视图、独立 Fluent 设置页、编译运行、外部 Checker、工具链发现与 Companion。预览包需要开发人员模式。 |
 
 ```mermaid
 flowchart TB
@@ -164,6 +164,7 @@ pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64 -Deploy
 
 | 文档 | 内容 |
 | --- | --- |
+| [v0.1.2 发布说明](docs/releases/v0.1.2.md) | Windows x64 预览版变更、安装与验证范围 |
 | [v0.1.1 发布说明](docs/releases/v0.1.1.md) | `v0.1.1` 预览版变更、CE 渲染修复、实机截图、校验值与已知边界 |
 | [v0.1.0 发布说明](docs/releases/v0.1.0.md) | `v0.1.0` 预览版构建、测试、实机截图、校验值与已知边界 |
 | [实施状态与证据](docs/status.md) | 各阶段最新完成进度、CI 链接、实机测试证据与剩余工作 |

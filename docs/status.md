@@ -9,7 +9,7 @@
 | M1 可移植 Core | 进行中 | Qt-free C++20 领域、原生进程、文件事务、会话恢复、外部 checker、批量服务（含 `compile_only` / `run_only` 模式）、JobRegistry、Companion 纯解码器与 ABI 1 已实现；macOS（普通、Release、ASan/UBSan）与 Windows 10 22H2（Debug/Release x64）均通过 Core CTest **17/17**（将 MSVC Debug 检查迭代器下 `companion_api` 超时上调至 90s）与 CLI/桥接验证 |
 | M2–M4 原生功能链路/互操作 | 进行中 | macOS C ABI actor、原生测试面板、编译/运行分离、会话恢复、标签顺序持久化、协调保存与关闭、外部 checker、Companion 收件箱、MAX 精确恢复与跨标签结果归属已接入并核验。Windows 端多标签、committed 快照、C ABI Compile/Run/Cancel、artifact 复用、Output 先行测试区、外部 checker、原生设置、会话恢复及 Companion 收件箱/回环监听已接入并通过 `core-adapter-tests`、`session-tests`、`companion-tests`、`committed-text-tests` 与真机 Debug 启动；交互式窗口功能实测与 IME 闭环待执行 |
 | M5 高级服务 | 未完成 | 外部 checker 已接入 Core／C ABI／CLI、macOS 与 Windows 原生配置/诊断面板；LSP、格式化、终端、压力/交互判题和提交适配器尚未完成 |
-| M6 发布 | 预览已更新（`v0.1.1`），正式验收未完成 | 已按 `0.1.x` 版本迭代规则基于 `main` 发布 macOS arm64 `v0.1.1` Pre-release（含新版 6 张实机截图与 SHA-256）；Windows 清单已同步 `0.1.1.0` 且此前完成过 Debug/Release 构建与本地部署启动，本轮未生成 Windows 分发包，交互式人工验收、签名分发与最低系统实机覆盖仍待完成 |
+| M6 发布 | Windows `v0.1.2` 与 macOS `v0.1.1` 预览 | [Windows x64 预览](releases/v0.1.2.md)包含 MSIX 开发布局、微软框架和校验文件。[macOS arm64 预览](releases/v0.1.1.md)包含应用压缩包、校验文件与 6 张实机截图。正式签名分发与最低系统实机覆盖待完成。 |
 
 当前可运行的检查：在仓库根目录执行 `cmake --preset dev`、`cmake --build --preset dev` 和 `ctest --preset dev`；在 Windows PowerShell 7 执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64 -Deploy -Launch` 或 `-Configuration Release`。这些覆盖当前领域、真实进程与判题服务、并发生命周期、C ABI 及宿主构建与部署，不证明完整交互式 UI／IME／性能验收完成。准确请求格式见 [当前 Core API](core-api.md)。
 
