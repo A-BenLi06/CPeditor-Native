@@ -895,3 +895,32 @@ Constraints: dark teal background on the tile, bright off-white brace, spring-gr
 ```
 
 </details>
+
+## 2026-12-04T01:37:14.9855375+08:00 — 按 CP Editor 上游图形和两端规范修订 Logo
+
+- 对照参考子模块锁定的 `77e563b4719fcc9d2bde5b2f651ceb25c4a48e2c`，核对上游的通用图形、Windows 图标和 macOS 图标。两版保留青绿色圆形、白色尖括号和三个方点。 [通用图形](https://github.com/cpeditor/cpeditor/blob/77e563b4719fcc9d2bde5b2f651ceb25c4a48e2c/resources/icon.png) · [Windows 图标](https://github.com/cpeditor/cpeditor/blob/77e563b4719fcc9d2bde5b2f651ceb25c4a48e2c/assets/icon.ico) · [macOS 图标](https://github.com/cpeditor/cpeditor/blob/77e563b4719fcc9d2bde5b2f651ceb25c4a48e2c/dist/mac/cpeditor.icns)
+- WinUI 3 使用透明画布上的正视圆形，尖括号和方点采用轻微圆角，青绿色底纹和内部阴影保持克制。 [WinUI 3 Logo](docs/branding/cpeditor-native-winui3.png) · [Microsoft 应用图标设计规范](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-design) · [Windows 图标资源规范](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)
+- SwiftUI 版延续上游 macOS 的浅色底板和内嵌圆形，导出为四角铺满的 1024 × 1024 不透明 RGB 原稿，把外部圆角和材质留给系统。 [SwiftUI Logo](docs/branding/cpeditor-native-swiftui.png) · [Apple 应用图标设计规范](https://developer.apple.com/design/human-interface-guidelines/app-icons/)
+- 在 Windows 10 22H2（19045）、PowerShell 7.6.9 上校验两份 PNG 均为 1024 × 1024。WinUI 3 四角的 Alpha 为 0，SwiftUI 全图不透明。用白色和 `#202020` 背景检查 16、24、32、48 像素预览。WinUI 3 图形中 Alpha 至少为 128 的像素，按前景色值计算，对白色和深色背景达到 3:1 对比度的比例分别为 73.8% 和 98.5%。此轮交付独立 PNG 原稿。
+
+<details>
+<summary>内置 ImageGen 的原始提示词</summary>
+
+### WinUI 3
+
+```text
+Use case: logo-brand. Redesign the supplied official CP Editor icon specifically as the WinUI 3 / Windows app logo for CPeditor-Native. The supplied image is the exact identity reference.
+Preserve its signature: one teal circular medallion, two white opposing angular chevrons and exactly three separate white square dots between them, like <···>. Keep the solid, approximately straight diagonal legs of the chevrons, original left-to-right order, spacing and centered symmetry. Use a single centered teal silhouette with genuine transparent alpha outside the circle. Make the disc about 84% of the square canvas. The white mark is about 82% of the disc width, with clear spacing around each dot.
+Apply Microsoft's Windows app icon design guidelines: orthographic front view, simple geometric forms based on a 48-unit grid, slight corner rounding on the white glyphs, two flat visual levels. Use a subtle smooth teal gradient from a lighter upper-left to deeper lower-right, echoing the original teal. Add at most an extremely soft short contact shadow immediately inside the medallion at the white shapes. Keep it clean on light and dark surroundings and legible at 16 and 24 pixels.
+One 1024-by-1024 square isolated app logo. No square backplate, enclosing outline, glossy reflection, sticker border, text, checkmark, braces, hard shadow outside the circle, mockup or platform logos.
+```
+
+### SwiftUI
+
+```text
+Use case: logo-brand. Adapt the attached official CP Editor macOS application icon for CPeditor-Native (SwiftUI on macOS 26). Preserve the three distinctive elements of this macOS-specific reference: a very light neutral plate, a centered teal circular emblem, and the white <···> sign inside the disc. The letterless sign consists of two broad opposing angle brackets with exactly three separate evenly spaced little square white dots between them. Both bracket tips point outward.
+Modernize it per Apple's App Icons Human Interface Guidelines for an unmasked static PNG. Extend the warm-white or barely mint-tinted, fully opaque plate all the way to all four sharp corners of the perfectly square canvas. Put a single rich teal disc exactly in the center, about 72% of the canvas width, with a nearly flat fill or barely perceptible teal tonal shift. Make the centered white glyph approximately 81% of the disc width, with restrained corner softening and ample negative space between the two brackets and each of the three dots, for strong small-size legibility. Treat the emblem as one simple motif. Use clean, crisp vector-like surfaces. The background, disc and white mark should read as plain, distinct shapes.
+Produce one 1024-by-1024 square app icon master, front view, edge to edge. Let macOS apply its own system mask and lighting: no baked rounded outer corners, no outer margin, no transparency, no specular highlights, no bevel, no shadows, gradients on the glyph, outlines, blur, reflection, glow, mockup, extra text, extra symbols or platform logos.
+```
+
+</details>
