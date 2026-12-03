@@ -863,3 +863,35 @@ Core 规则区分空输入、缺少预期输出与预期输出为空、checker �
 - 以匹配清单 Publisher 的项目自签名测试证书签名。测试 ZIP 包含 MSIX、公钥证书、三个微软签名运行时、安装说明与 SHA-256 清单。测试者可将证书导入本地计算机的 Trusted People，再通过应用安装程序打开 MSIX。[Microsoft 测试证书指南](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide)
 - 在 Windows 10 22H2 x64 上用 SDK 解包并逐个比对 36 个载荷文件，验证 CMS 签名与随包证书一致。三个框架 Authenticode 验证通过，重新解压 ZIP 后校验和全部一致。构建机没有导入证书，SignTool 系统信任验证返回未受信任。Windows 11 26H2 安装留给目标机检阅。
 - 产物位于 out/releases/v0.1.2/msix-test/。MSIX SHA-256 为 bb401c626dccf608e959f92491282934bc3501fa6ce8024a66aa41396f0f9e0c，测试 ZIP SHA-256 为 647213f0729ef7ccb1f5911cc1b22961b722af4c603d425e5a1f93fa8b9f02c9。
+
+## 2026-12-04T01:20:12.3072563+08:00 — 生成 WinUI 3 与 SwiftUI 版 Logo
+
+- 通过内置 ImageGen 分别生成 [WinUI 3 Logo](docs/branding/cpeditor-native-winui3.png) 和 [SwiftUI Logo](docs/branding/cpeditor-native-swiftui.png)。两端共用白色左花括号和绿色对勾，分别对应代码编辑和判题通过。WinUI 3 使用蓝靛色切面，SwiftUI 使用深青色圆角玻璃底板。
+- 两份透明 PNG 以独立设计素材保存在 `docs/branding/`。在 Windows 10 22H2（19045）、PowerShell 7.6.9 上核对了原图和仓库副本的 SHA-256，确认图像均为 1254 × 1254 RGBA。在黑白背景下检查了 240、64 和 24 像素预览，轮廓与两枚符号均可辨认。
+
+<details>
+<summary>ImageGen 原始提示词</summary>
+
+### WinUI 3
+
+```text
+Use case: logo-brand
+Asset type: square Windows desktop app logo master for CPEditor-Native (WinUI 3), a competitive programming editor with integrated sample testing.
+Primary request: design a single original, immediately readable app icon. Its signature is a bold off-white opening curly brace paired with a single lime-green acceptance check immediately to its right. The brace and check together form one optical unit, horizontally centered, and evoke editing code and passing test cases. Render one { and one check only. Both marks should be large, clean, and readable at 24 pixels. Keep a significant dark gap between them.
+Style: restrained Microsoft Fluent-inspired design with an angular cobalt-blue to deep-indigo app tile, moderate rounded corners around 16% radius, two broad subtle overlapping facets and crisp, softly beveled edges. The glyphs are effectively flat, with consistent strong stroke weight. The tile is front facing and centered, with no perspective. Aim for a deliberate product logo, with subtle layered color and a strong compact silhouette.
+Composition: square 1024 by 1024 canvas, one isolated logo, full tile roughly 86% of canvas width and height, 7% transparent padding on every side. Genuine alpha transparency outside the tile. No outside glow or offset shadow.
+Constraints: dark blue background on the tile, bright off-white brace, lime-green check. No words, letter monograms, extra braces, extra brackets, platform branding, texture, thin decoration, watermark, or presentation mockup.
+```
+
+### SwiftUI
+
+```text
+Use case: logo-brand
+Asset type: square macOS desktop app logo master for CPEditor-Native (SwiftUI), a competitive programming editor with integrated sample testing.
+Primary request: design a single original, immediately readable app icon. Its signature is a bold off-white opening curly brace paired with a single spring-green acceptance check immediately to its right. The brace and check together form one optical unit, horizontally centered, and evoke editing code and passing test cases. Render one { and one check only. Both marks should be large, clean, and readable at 24 pixels. Keep a significant dark gap between them.
+Style: refined macOS Liquid Glass-inspired treatment with a dark petrol-teal to deep jade continuous-curvature squircle, corner radius around 23%, with subtle translucent depth, a polished edge and a soft upper-left internal reflection. The front glyphs are crisp and nearly flat with rounder stroke ends. The tile is front facing and centered, with no perspective. Aim for an elegant, luminous app logo with a simple silhouette and high contrast.
+Composition: square 1024 by 1024 canvas, one isolated logo, full tile roughly 80% of canvas width and height, 10% transparent padding on every side. Genuine alpha transparency outside the tile. No outside glow or offset shadow.
+Constraints: dark teal background on the tile, bright off-white brace, spring-green check. No words, letter monograms, extra braces, extra brackets, platform branding, texture, thin decoration, watermark, or presentation mockup.
+```
+
+</details>
