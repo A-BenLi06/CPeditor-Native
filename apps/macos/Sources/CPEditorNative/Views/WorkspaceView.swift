@@ -5,6 +5,7 @@ import NativeCoreBridge
 
 struct WorkspaceView: View {
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var workspace: Workspace
 
@@ -88,9 +89,13 @@ struct WorkspaceView: View {
                     .allowsHitTesting(workspace.layoutMode != .ioOnly)
                     .accessibilityHidden(workspace.layoutMode == .ioOnly)
 
-                if workspace.layoutMode == .ioOnly {
-                    rightRunPane(inInspector: false)
+                ZStack {
+                    if workspace.layoutMode == .ioOnly {
+                        rightRunPane(inInspector: false)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: workspace.layoutMode == .ioOnly)
             }
         }
         .navigationTitle(workspace.activeSession.map(workspace.title(for:)) ?? L10n.string("app_name"))
@@ -496,6 +501,7 @@ internal enum DocumentTabBarMetrics {
 }
 
 private struct DocumentTabBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var workspace: Workspace
     @State private var hoveredTabID: RawIdentifier?
@@ -581,7 +587,7 @@ private struct DocumentTabBar: View {
             dragTargetIndex = nextTarget
             if scrollable, workspace.sessions.indices.contains(nextTarget) {
                 let targetSlotID = workspace.sessions[nextTarget].document.id
-                withAnimation(.easeOut(duration: 0.15)) {
+                withAnimation(reduceMotion ? nil : WorkspaceMotion.feedback) {
                     proxy.scrollTo(targetSlotID)
                 }
             }
@@ -594,6 +600,10 @@ private struct DocumentTabBar: View {
         let finalTranslation = CGFloat(finalIndex - start) * tabWidth
         isSettlingDrag = true
         pendingCommit = (id: id, startIndex: start, destinationIndex: finalIndex)
+        if reduceMotion {
+            commitPendingDragIfNeeded()
+            return
+        }
         withAnimation(.snappy(duration: 0.18, extraBounce: 0)) {
             dragTranslation = finalTranslation
         } completion: {
@@ -679,7 +689,7 @@ private struct DocumentTabBar: View {
                                     .offset(x: offsetX)
                                     .zIndex(isDragging ? 10 : (workspace.selection == id ? 2 : 0))
                                     .animation(
-                                        isDragging ? nil : .snappy(duration: 0.22, extraBounce: 0),
+                                        isDragging || reduceMotion ? nil : .snappy(duration: 0.22, extraBounce: 0),
                                         value: dragTargetIndex
                                     )
                                     .id(id)
@@ -698,7 +708,7 @@ private struct DocumentTabBar: View {
                         .scrollDisabled(!scrollable)
                         .onChange(of: workspace.selection) { _, newID in
                             guard let newID else { return }
-                            withAnimation(.easeOut(duration: 0.15)) {
+                            withAnimation(reduceMotion ? nil : WorkspaceMotion.feedback) {
                                 proxy.scrollTo(newID)
                             }
                         }
@@ -748,6 +758,7 @@ private struct DocumentTabBar: View {
 }
 
 private struct DocumentTabItem: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     let workspace: Workspace
     let session: NativeEditorSession
@@ -890,15 +901,16 @@ private struct DocumentTabItem: View {
         tabRowContent
             .frame(width: max(0, tabWidth - 2), height: DocumentTabBarMetrics.tabCapsuleHeight)
             .background {
-                if !isSelected && isHovered {
-                    Capsule(style: .continuous)
-                        .fill(DocumentTabBarMetrics.hoverCapsuleBackgroundColor(for: colorScheme))
-                }
+                Capsule(style: .continuous)
+                    .fill(DocumentTabBarMetrics.hoverCapsuleBackgroundColor(for: colorScheme))
+                    .opacity(!isSelected && isHovered ? 1 : 0)
+                    .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: isHovered)
             }
             .glassEffect(
                 isSelected ? .regular.interactive() : .identity,
                 in: Capsule(style: .continuous)
             )
+            .animation(reduceMotion || isDragging ? nil : WorkspaceMotion.feedback, value: isSelected)
             .frame(width: tabWidth, height: DocumentTabBarMetrics.pillTrackHeight)
             .overlay(alignment: .trailing) {
                 if showsTrailingSeparator {
