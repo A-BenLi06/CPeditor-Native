@@ -33,7 +33,6 @@ struct TestCaseGridMetrics: Equatable {
 
 struct RunPanelView: View {
     @Environment(\.openSettings) private var openSettings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var session: NativeEditorSession
     @Bindable var runner: RunController
     let canConfigureRunner: Bool
@@ -194,9 +193,6 @@ struct RunPanelView: View {
                 }
             } else {
                 Text("\(enabledTestCount)/\(session.testCases.count)")
-                    .contentTransition(.numericText())
-                    .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: enabledTestCount)
-                    .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: session.testCases.count)
                     .font(.caption2.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 6)
@@ -476,8 +472,6 @@ private struct InspectorCardChrome: ViewModifier {
 }
 
 private struct CompilerOutputBanner: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
     let build: ProcessReport
     let buildSucceeded: Bool
     let binaryPreviewBytes: Int
@@ -491,18 +485,15 @@ private struct CompilerOutputBanner: View {
     }
 
     var body: some View {
-        let expandedAngle = layoutDirection == .rightToLeft ? -90.0 : 90.0
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 isExpanded.toggle()
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "chevron.forward")
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(isExpanded ? expandedAngle : 0))
                         .frame(width: 12)
-                        .accessibilityHidden(true)
                     Image(systemName: buildSucceeded ? "terminal" : "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(buildSucceeded ? Color.secondary : Color.orange)
@@ -520,15 +511,12 @@ private struct CompilerOutputBanner: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(L10n.string(isExpanded ? "collapse_editor" : "expand_editor"))
 
             if isExpanded {
                 ProcessOutputView(report: build, binaryPreviewBytes: binaryPreviewBytes)
                     .padding(.top, 8)
-                    .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : WorkspaceMotion.disclosure, value: isExpanded)
         .padding(.leading, buildSucceeded ? 12 : 14)
         .padding(.trailing, 12)
         .padding(.vertical, 9)
@@ -542,7 +530,6 @@ private struct CompilerOutputBanner: View {
 }
 
 private struct TestCaseSectionView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var test: TestCaseInput
     let number: Int
     let availableWidth: CGFloat
@@ -681,8 +668,6 @@ private struct TestCaseSectionView: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { wellWidth = $0 }
             .panelSurfaceWell()
             .opacity(test.enabled ? 1.0 : 0.55)
-            .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: test.enabled)
-            .animation(reduceMotion ? nil : WorkspaceMotion.disclosure, value: isExpandedHeight)
             .padding(.leading, 10)
             .padding(.trailing, 8)
             .padding(.bottom, (hasFootnotes || hasDiagnostics) ? 6 : 9)

@@ -2,11 +2,6 @@ import AppKit
 import SwiftUI
 import NativeCoreBridge
 
-enum WorkspaceMotion {
-    static let feedback: Animation = .easeInOut(duration: 0.16)
-    static let disclosure: Animation = .smooth(duration: 0.24)
-}
-
 enum VerdictTone: Sendable {
     case passed
     case wrong
@@ -81,7 +76,6 @@ struct VerdictDescriptor: Sendable {
 }
 
 struct VerdictBadge: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let descriptor: VerdictDescriptor
     var compact = false
     var dimmed = false
@@ -118,7 +112,6 @@ struct VerdictBadge: View {
             Text(descriptor.label)
                 .font((compact ? Font.caption2 : Font.caption).weight(.semibold))
                 .lineLimit(1)
-                .contentTransition(.opacity)
         }
         .foregroundStyle(foreground)
         .padding(.horizontal, compact ? 5 : 7)
@@ -126,13 +119,10 @@ struct VerdictBadge: View {
         .background(background, in: Capsule())
         .overlay(Capsule().strokeBorder(border, lineWidth: 1))
         .opacity(dimmed ? 0.72 : 1)
-        .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: descriptor.label)
-        .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: dimmed)
     }
 }
 
 struct RunStateBadge: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let state: JobState?
 
     private var isActive: Bool {
@@ -164,8 +154,6 @@ struct RunStateBadge: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(isActive ? .primary : .secondary)
                 .lineLimit(1)
-                .contentTransition(.opacity)
-                .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: state)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -234,23 +222,21 @@ extension NoticeBannerView where Actions == EmptyView {
 }
 
 struct PanelIconHoverChrome: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let size: CGFloat
     let cornerRadius: CGFloat
     let isEnabled: Bool
     @State private var isHovering = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let showsHighlight = isHovering && isEnabled
         content
             .frame(width: size, height: size)
             .background {
-                shape.fill(Color.primary.opacity(0.08))
-                    .opacity(showsHighlight ? 1 : 0)
-                    .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: showsHighlight)
+                if isHovering && isEnabled {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(Color.primary.opacity(0.08))
+                }
             }
-            .contentShape(shape)
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .onHover { isHovering = $0 }
     }
 }

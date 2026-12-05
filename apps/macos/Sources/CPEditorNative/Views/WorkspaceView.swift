@@ -5,7 +5,6 @@ import NativeCoreBridge
 
 struct WorkspaceView: View {
     @Environment(\.openSettings) private var openSettings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var workspace: Workspace
 
@@ -89,13 +88,9 @@ struct WorkspaceView: View {
                     .allowsHitTesting(workspace.layoutMode != .ioOnly)
                     .accessibilityHidden(workspace.layoutMode == .ioOnly)
 
-                ZStack {
-                    if workspace.layoutMode == .ioOnly {
-                        rightRunPane(inInspector: false)
-                            .transition(.opacity)
-                    }
+                if workspace.layoutMode == .ioOnly {
+                    rightRunPane(inInspector: false)
                 }
-                .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: workspace.layoutMode == .ioOnly)
             }
         }
         .navigationTitle(workspace.activeSession.map(workspace.title(for:)) ?? L10n.string("app_name"))
@@ -500,17 +495,33 @@ internal enum DocumentTabBarMetrics {
     }
 }
 
+private struct DocumentTabTransition: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .scaleEffect(x: phase.isIdentity ? 1 : 0.65, y: 1)
+            .opacity(phase.isIdentity ? 1 : 0)
+    }
+}
+
 private struct DocumentTabBar: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
     @Bindable var workspace: Workspace
     @State private var hoveredTabID: RawIdentifier?
     @State private var draggingTabID: RawIdentifier?
     @State private var dragStartIndex: Int?
     @State private var dragTargetIndex: Int?
     @State private var dragTranslation: CGFloat = 0
-    @State private var isSettlingDrag = false
-    @State private var pendingCommit: (id: RawIdentifier, startIndex: Int, destinationIndex: Int)?
+    @State private var pendingCommit: (token: UUID, id: RawIdentifier, destination: Int)?
+
+    private var layoutAnimation: Animation? {
+        reduceMotion ? nil : .smooth(duration: 0.23)
+    }
+
+    private var trackingAnimation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.16)
+    }
 
     private var canMutateWorkspace: Bool {
         !workspace.isBusy && workspace.persistentChangesAllowed
@@ -525,7 +536,6 @@ private struct DocumentTabBar: View {
         dragStartIndex = nil
         dragTargetIndex = nil
         dragTranslation = 0
-        isSettlingDrag = false
         pendingCommit = nil
     }
 
@@ -534,18 +544,12 @@ private struct DocumentTabBar: View {
             resetDragState()
             return
         }
-        pendingCommit = nil
+        // The displaced tabs already occupy their final slots visually.
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            if pending.destinationIndex != pending.startIndex {
-                workspace.moveDocument(id: pending.id, toIndex: pending.destinationIndex)
-            }
-            draggingTabID = nil
-            dragStartIndex = nil
-            dragTargetIndex = nil
-            dragTranslation = 0
-            isSettlingDrag = false
+            workspace.moveDocument(id: pending.id, toIndex: pending.destination)
+            resetDragState()
         }
     }
 
@@ -557,7 +561,7 @@ private struct DocumentTabBar: View {
         proxy: ScrollViewProxy
     ) {
         guard canReorderTabs else { return }
-        if isSettlingDrag {
+        if pendingCommit != nil {
             commitPendingDragIfNeeded()
         }
         if draggingTabID == nil {
@@ -587,7 +591,7 @@ private struct DocumentTabBar: View {
             dragTargetIndex = nextTarget
             if scrollable, workspace.sessions.indices.contains(nextTarget) {
                 let targetSlotID = workspace.sessions[nextTarget].document.id
-                withAnimation(reduceMotion ? nil : WorkspaceMotion.feedback) {
+                withAnimation(trackingAnimation) {
                     proxy.scrollTo(targetSlotID)
                 }
             }
@@ -598,16 +602,16 @@ private struct DocumentTabBar: View {
         guard draggingTabID == id, let start = dragStartIndex else { return }
         let finalIndex = dragTargetIndex ?? start
         let finalTranslation = CGFloat(finalIndex - start) * tabWidth
-        isSettlingDrag = true
-        pendingCommit = (id: id, startIndex: start, destinationIndex: finalIndex)
-        if reduceMotion {
+        let token = UUID()
+        pendingCommit = (token, id, finalIndex)
+        guard let layoutAnimation else {
             commitPendingDragIfNeeded()
             return
         }
-        withAnimation(.snappy(duration: 0.18, extraBounce: 0)) {
+        withAnimation(layoutAnimation) {
             dragTranslation = finalTranslation
         } completion: {
-            guard pendingCommit?.id == id else { return }
+            guard pendingCommit?.token == token else { return }
             commitPendingDragIfNeeded()
         }
     }
@@ -660,6 +664,7 @@ private struct DocumentTabBar: View {
                                         workspace: workspace,
                                         session: session,
                                         tabWidth: resolvedTabWidth,
+                                        selectionNamespace: selectionNamespace,
                                         isSelected: workspace.selection == id,
                                         isHovered: hoveredTabID == id,
                                         isDragging: isDragging,
@@ -687,11 +692,9 @@ private struct DocumentTabBar: View {
                                         }
                                     )
                                     .offset(x: offsetX)
-                                    .zIndex(isDragging ? 10 : (workspace.selection == id ? 2 : 0))
-                                    .animation(
-                                        isDragging || reduceMotion ? nil : .snappy(duration: 0.22, extraBounce: 0),
-                                        value: dragTargetIndex
-                                    )
+                                    .zIndex(isDragging ? 2 : (workspace.selection == id ? 1 : 0))
+                                    .animation(isDragging ? nil : trackingAnimation, value: dragTargetIndex)
+                                    .transition(DocumentTabTransition())
                                     .id(id)
                                 }
                             }
@@ -704,11 +707,13 @@ private struct DocumentTabBar: View {
                                 alignment: .leading
                             )
                             .accessibilityAddTraits(.isTabBar)
+                            .animation(layoutAnimation, value: documentIDs)
+                            .animation(draggingTabID == nil ? trackingAnimation : nil, value: workspace.selection)
                         }
                         .scrollDisabled(!scrollable)
                         .onChange(of: workspace.selection) { _, newID in
-                            guard let newID else { return }
-                            withAnimation(reduceMotion ? nil : WorkspaceMotion.feedback) {
+                            guard scrollable, draggingTabID == nil, let newID else { return }
+                            withAnimation(trackingAnimation) {
                                 proxy.scrollTo(newID)
                             }
                         }
@@ -743,8 +748,8 @@ private struct DocumentTabBar: View {
         }
         .frame(height: DocumentTabBarMetrics.barHeight)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onChange(of: documentIDs) { _, updatedIDs in
-            if let draggingTabID, !updatedIDs.contains(draggingTabID), pendingCommit == nil {
+        .onChange(of: documentIDs) { _, _ in
+            if draggingTabID != nil {
                 resetDragState()
             }
         }
@@ -758,11 +763,11 @@ private struct DocumentTabBar: View {
 }
 
 private struct DocumentTabItem: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     let workspace: Workspace
     let session: NativeEditorSession
     let tabWidth: CGFloat
+    let selectionNamespace: Namespace.ID
     let isSelected: Bool
     let isHovered: Bool
     let isDragging: Bool
@@ -901,16 +906,16 @@ private struct DocumentTabItem: View {
         tabRowContent
             .frame(width: max(0, tabWidth - 2), height: DocumentTabBarMetrics.tabCapsuleHeight)
             .background {
-                Capsule(style: .continuous)
-                    .fill(DocumentTabBarMetrics.hoverCapsuleBackgroundColor(for: colorScheme))
-                    .opacity(!isSelected && isHovered ? 1 : 0)
-                    .animation(reduceMotion ? nil : WorkspaceMotion.feedback, value: isHovered)
+                if !isSelected && isHovered {
+                    Capsule(style: .continuous)
+                        .fill(DocumentTabBarMetrics.hoverCapsuleBackgroundColor(for: colorScheme))
+                }
             }
             .glassEffect(
                 isSelected ? .regular.interactive() : .identity,
                 in: Capsule(style: .continuous)
             )
-            .animation(reduceMotion || isDragging ? nil : WorkspaceMotion.feedback, value: isSelected)
+            .glassEffectID(isSelected ? "selectedTab" : nil, in: selectionNamespace)
             .frame(width: tabWidth, height: DocumentTabBarMetrics.pillTrackHeight)
             .overlay(alignment: .trailing) {
                 if showsTrailingSeparator {
