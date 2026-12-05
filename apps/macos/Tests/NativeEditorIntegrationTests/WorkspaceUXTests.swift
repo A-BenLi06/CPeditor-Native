@@ -272,6 +272,14 @@ import NativeCoreBridge
     }
 
     @Test func tabBarMetricsAndSeparatorVisibility() {
+        let fullWidthViewport = DocumentTabBarMetrics.viewportWidth(forBarWidth: 1316)
+        #expect(fullWidthViewport == 1264)
+        #expect(DocumentTabBarMetrics.needsHorizontalScroll(forViewportWidth: fullWidthViewport, tabCount: 14))
+        let justFits = DocumentTabBarMetrics.viewportWidth(forBarWidth: 416)
+        let needsScrolling = DocumentTabBarMetrics.viewportWidth(forBarWidth: 415)
+        #expect(!DocumentTabBarMetrics.needsHorizontalScroll(forViewportWidth: justFits, tabCount: 3))
+        #expect(DocumentTabBarMetrics.needsHorizontalScroll(forViewportWidth: needsScrolling, tabCount: 3))
+
         #expect(DocumentTabBarMetrics.barHeight == 38)
         #expect(DocumentTabBarMetrics.pillTrackHeight == 30)
         #expect(DocumentTabBarMetrics.tabCapsuleHeight == 26)

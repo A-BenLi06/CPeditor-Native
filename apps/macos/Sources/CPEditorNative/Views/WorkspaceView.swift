@@ -368,12 +368,19 @@ internal enum WorkspaceInspectorMetrics {
 
 internal enum DocumentTabBarMetrics {
     static let barHeight: CGFloat = 38
+    static let barHorizontalPadding: CGFloat = 10
+    static let newTabButtonSize: CGFloat = 26
+    static let controlSpacing: CGFloat = 6
     static let pillTrackHeight: CGFloat = 30
     static let tabCapsuleHeight: CGFloat = 26
     static let horizontalInset: CGFloat = 2
     static let minimumTabWidth: CGFloat = 120
     static let dragHysteresis: CGFloat = 8
     static let trackCoordinateSpace = "documentTabBarTrack"
+
+    static func viewportWidth(forBarWidth barWidth: CGFloat) -> CGFloat {
+        max(0, barWidth - 2 * barHorizontalPadding - newTabButtonSize - controlSpacing)
+    }
 
     static func tabWidth(forViewportWidth viewportWidth: CGFloat, tabCount: Int) -> CGFloat {
         guard tabCount > 0, viewportWidth.isFinite else { return minimumTabWidth }
@@ -504,6 +511,12 @@ private struct DocumentTabTransition: Transition {
 }
 
 private struct DocumentTabBar: View {
+    private struct RevealRequest: Equatable {
+        let selection: RawIdentifier?
+        let viewportWidth: CGFloat
+        let tabCount: Int
+    }
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var selectionNamespace
@@ -620,22 +633,28 @@ private struct DocumentTabBar: View {
         let documentIDs = workspace.sessions.map(\.document.id)
         let separatorColor = Color(nsColor: .separatorColor).opacity(colorScheme == .dark ? 0.72 : 0.6)
 
-        GlassEffectContainer(spacing: 4) {
-            HStack(spacing: 6) {
-                GeometryReader { geometry in
-                    let viewportWidth = geometry.size.width
-                    let tabCount = workspace.sessions.count
-                    let resolvedTabWidth = DocumentTabBarMetrics.tabWidth(
-                        forViewportWidth: viewportWidth,
-                        tabCount: tabCount
-                    )
-                    let scrollable = DocumentTabBarMetrics.needsHorizontalScroll(
-                        forViewportWidth: viewportWidth,
-                        tabCount: tabCount
-                    )
+        GeometryReader { geometry in
+            let viewportWidth = DocumentTabBarMetrics.viewportWidth(forBarWidth: geometry.size.width)
+            let tabCount = documentIDs.count
+            let resolvedTabWidth = DocumentTabBarMetrics.tabWidth(
+                forViewportWidth: viewportWidth,
+                tabCount: tabCount
+            )
+            let scrollable = DocumentTabBarMetrics.needsHorizontalScroll(
+                forViewportWidth: viewportWidth,
+                tabCount: tabCount
+            )
+            let revealRequest = RevealRequest(
+                selection: workspace.selection,
+                viewportWidth: viewportWidth,
+                tabCount: tabCount
+            )
 
-                    ScrollViewReader { proxy in
-                        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DocumentTabBarMetrics.controlSpacing) {
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        // Keep the glass compositor inside the scroll viewport's clipping boundary.
+                        GlassEffectContainer(spacing: 4) {
                             HStack(spacing: 0) {
                                 ForEach(Array(workspace.sessions.enumerated()), id: \.element.document.id) { index, session in
                                     let id = session.document.id
@@ -710,16 +729,17 @@ private struct DocumentTabBar: View {
                             .animation(layoutAnimation, value: documentIDs)
                             .animation(draggingTabID == nil ? trackingAnimation : nil, value: workspace.selection)
                         }
-                        .scrollDisabled(!scrollable)
-                        .onChange(of: workspace.selection) { _, newID in
-                            guard scrollable, draggingTabID == nil, let newID else { return }
-                            withAnimation(trackingAnimation) {
-                                proxy.scrollTo(newID)
-                            }
+                    }
+                    .scrollDisabled(!scrollable)
+                    .onChange(of: revealRequest, initial: true) { _, request in
+                        guard scrollable, viewportWidth > 0, draggingTabID == nil,
+                              let selection = request.selection else { return }
+                        withAnimation(trackingAnimation) {
+                            proxy.scrollTo(selection)
                         }
                     }
                 }
-                .frame(height: DocumentTabBarMetrics.pillTrackHeight)
+                .frame(width: viewportWidth, height: DocumentTabBarMetrics.pillTrackHeight)
                 .background {
                     Capsule(style: .continuous)
                         .fill(DocumentTabBarMetrics.pillTrackFillColor(for: colorScheme))
@@ -727,6 +747,7 @@ private struct DocumentTabBar: View {
                 .overlay {
                     Capsule(style: .continuous)
                         .strokeBorder(DocumentTabBarMetrics.pillTrackBorderColor(for: colorScheme), lineWidth: 0.75)
+                        .allowsHitTesting(false)
                 }
                 .clipShape(Capsule(style: .continuous))
 
@@ -734,7 +755,7 @@ private struct DocumentTabBar: View {
                     systemImage: "plus",
                     helpKey: "help_new_document",
                     accessibilityKey: "new_file",
-                    size: 26,
+                    size: DocumentTabBarMetrics.newTabButtonSize,
                     font: .system(size: 12, weight: .semibold),
                     isDisabled: !canMutateWorkspace
                 ) {
@@ -742,9 +763,8 @@ private struct DocumentTabBar: View {
                 }
                 .background(DocumentTabBarMetrics.pillTrackFillColor(for: colorScheme), in: Circle())
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, DocumentTabBarMetrics.barHorizontalPadding)
             .padding(.top, 2)
-            .padding(.bottom, 6)
         }
         .frame(height: DocumentTabBarMetrics.barHeight)
         .background(Color(nsColor: .windowBackgroundColor))
