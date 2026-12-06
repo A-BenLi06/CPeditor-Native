@@ -974,3 +974,11 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 用批准的 [SwiftUI 角标版](docs/branding/cpeditor-native-swiftui-badged.png) 作为 `.app` 的图标源。现有 SwiftPM 打包脚本用 `sips` 生成 16–512 pt 的标准和 Retina 尺寸，再用 `iconutil` 生成 `Contents/Resources/AppIcon.icns`。`CFBundleIconFile` 指向该资源，暂存包包含图标并签名后才退出旧应用进行替换。 [Apple 应用图标规范](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleiconfile)
 - macOS CI 将角标原稿纳入触发范围。打包核验会读取最终清单、解包 ICNS、检查最小和最大分辨率的文件，并验证应用包签名。打包步骤独立于测试通过状态运行，便于定位应用包问题。基线 `69692a0` 的现有 Inspector 对比度测试失败曾使该步骤跳过。 [基线 macOS CI](https://github.com/A-BenLi06/CPeditor-Native/actions/runs/47536717980)
 - Windows 10 22H2（19045）、PowerShell 7.6.9 上完成 Bash 语法、plist、PNG 规格与工作流配置检查。原生图标打包及签名由 macOS CI 核验。
+- 原生 macOS CI 已构建 `CPEditorNative.app`，通过 ICNS 解包及尺寸文件核验、严格签名检查和 Core 17/17。Swift 测试共 114 项，基线同一 Inspector 对比度断言仍失败。Finder 和 Dock 的显示效果留待实机目视核对。 [macOS CI](https://github.com/A-BenLi06/CPeditor-Native/actions/runs/47633752598)
+
+## 2026-12-06T17:41:24.1879443+08:00 — 接入 Windows WinUI 3 应用图标
+
+- 将 [WinUI 3 角标版](docs/branding/cpeditor-native-winui3-badged.png) 接入 MSIX 的开始菜单、任务栏、磁贴、Store 与启动画面资源。PowerShell 7 生成脚本从统一源图导出 22 张 PNG，并使用相同内容生成含 16、24、32、48 和 256 像素的 ICO。项目显式登记图片资源，由 PRI 选择缩放、目标尺寸和显示形式。
+- 将 ICO 嵌入 EXE 并提供给 WinUI 3 原生窗口标题栏。应用自绘标签栏使用同套包内图片资源。 [Microsoft 应用图标资源规范](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction) · [标题栏图标文档](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar?tabs=winui3)
+- 在 Windows 10 22H2 专业工作站版（19045 x64）、PowerShell 7.6.9 上，Release x64 的应用构建为 0 警告、0 错误，编辑提交文本、Core Adapter、Session 与 Companion 测试均通过。首轮 Core 的 Companion 并发断言失败，在初始化 MSVC 环境后串行复跑通过 17/17。
+- 核对 22 张包内 PNG 的 SHA-256、对应的 PRI 资源条目和嵌入 EXE 的 ICO。完成 MakeAppx 验证打包，在已有 v0.1.2 安装旁注册独立测试包族，实际启动 Release EXE 并目视确认带蓝角标的标志出现在窗口标题栏，验证后注销临时包族。证据位于 `out/windows/x64/Release/logo-check-6989fd40/`，串行测试日志位于 `out/windows/x64/Release/ctest-logo-serial.log`。

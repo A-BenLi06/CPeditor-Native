@@ -4,7 +4,7 @@ Windows 原型从固定的 `third_party/WinUIEdit` 子模块提交 `d9f60dbca65c
 
 本项目的状态机 overlay 与补丁按照本仓库 GPL-3.0-or-later 许可分发；上游 WinUIEdit、Scintilla、Lexilla 的版权与原许可仍须随发行物保留。源码补丁不是上游已发布功能；4c18ee2 的 Windows Server 2022 x64 Debug／Release 已成功编译控件，宿主应用、目标 Windows 10 输入法和撤销行为仍待验证。
 
-工程组织参考了 WinUIEdit 的 `CppDemoWinUI3` 示例，未复制其产品图标，也未加入上游清单中的临时工具绕过。原型的图标由 `tools/windows/generate-assets.py` 生成，为本项目的原创几何标记。
+工程组织参考了 WinUIEdit 的 `CppDemoWinUI3` 示例，未复制其产品图标，也未加入上游清单中的临时工具绕过。应用图标采用[项目设计稿](../../docs/branding/cpeditor-native-winui3-badged.png)，由 [PowerShell 资源脚本](../../tools/windows/generate-assets.ps1) 导出 Windows 所需的尺寸和格式。
 
 WinUIEdit 上游采用以下宽松许可，不能直接标为 MIT。Scintilla 与 Lexilla 的版权及许可须随发行物保留。本项目工程将这些声明及本文件作为部署内容包含在布局中。
 

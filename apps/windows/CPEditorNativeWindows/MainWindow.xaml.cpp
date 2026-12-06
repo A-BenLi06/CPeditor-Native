@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "AppIcon.h"
 #include "MainWindow.xaml.h"
 #include "SnapshotJson.h"
 #include "TestTextChange.h"
@@ -7,6 +8,7 @@
 #include "cpn/digest.hpp"
 #include <objbase.h>
 #include <shobjidl.h>
+#include <winrt/Microsoft.UI.Interop.h>
 #include <algorithm>
 #include <chrono>
 #include <sstream>
@@ -69,6 +71,9 @@ MainWindow::MainWindow() {
     auto const app_title = strings_.get(UiStrings::app_title);
     Title(app_title);
     AppWindow().Resize(Windows::Graphics::SizeInt32{1360, 860});
+    if (auto const icon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON))) {
+        AppWindow().SetTitleBarIcon(Microsoft::UI::GetIconIdFromIcon(icon));
+    }
     InitializeBackdropAndTitleBar();
 
     CompileBtnLabel().Text(strings_.get(L"CompileBtnText"));
