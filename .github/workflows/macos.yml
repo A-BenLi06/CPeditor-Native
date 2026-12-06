@@ -12,6 +12,7 @@ name: macOS 原生验证
       - contracts/**
       - core/**
       - apps/macos/**
+      - docs/branding/cpeditor-native-swiftui-badged.png
       - script/**
       - tests/**
       - resources/**
@@ -54,9 +55,16 @@ jobs:
           cmake --build --preset dev --parallel 4 2>&1 | tee out/macos/core-build.log
           ctest --preset dev 2>&1 | tee out/macos/core-tests.log
       - name: 构建并检查应用包
+        if: '!cancelled()'
         run: |
           CPN_CORE_PREBUILT=1 ./script/build_and_run.sh --build-only 2>&1 | tee out/macos/app-build.log
-          codesign --verify --strict out/macos/CPEditorNative.app
+          app=out/macos/CPEditorNative.app
+          icon_file="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$app/Contents/Info.plist")"
+          iconset="$RUNNER_TEMP/CPEditorNative.iconset"
+          /usr/bin/iconutil -c iconset -o "$iconset" "$app/Contents/Resources/$icon_file"
+          test -s "$iconset/icon_16x16.png"
+          test -s "$iconset/icon_512x512@2x.png"
+          codesign --verify --strict "$app"
       - name: 保留日志与构建记录
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

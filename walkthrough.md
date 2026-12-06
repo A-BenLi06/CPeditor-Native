@@ -968,3 +968,9 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 ```
 
 </details>
+
+## 2026-12-06T17:33:24.9565428+08:00 — 接入 macOS SwiftUI 应用图标
+
+- 用批准的 [SwiftUI 角标版](docs/branding/cpeditor-native-swiftui-badged.png) 作为 `.app` 的图标源。现有 SwiftPM 打包脚本用 `sips` 生成 16–512 pt 的标准和 Retina 尺寸，再用 `iconutil` 生成 `Contents/Resources/AppIcon.icns`。`CFBundleIconFile` 指向该资源，暂存包包含图标并签名后才退出旧应用进行替换。 [Apple 应用图标规范](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleiconfile)
+- macOS CI 将角标原稿纳入触发范围。打包核验会读取最终清单、解包 ICNS、检查最小和最大分辨率的文件，并验证应用包签名。打包步骤独立于测试通过状态运行，便于定位应用包问题。基线 `69692a0` 的现有 Inspector 对比度测试失败曾使该步骤跳过。 [基线 macOS CI](https://github.com/A-BenLi06/CPeditor-Native/actions/runs/47536717980)
+- Windows 10 22H2（19045）、PowerShell 7.6.9 上完成 Bash 语法、plist、PNG 规格与工作流配置检查。原生图标打包及签名由 macOS CI 核验。
