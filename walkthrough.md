@@ -944,3 +944,27 @@ Produce one 1024-by-1024 square app icon master, front view, edge to edge. Let m
 - 在实际 14 个标签的仅编辑器窗口复现右侧选中胶囊越过滚动栏并覆盖新建按钮。旧实现把标签材质的合成容器放在滚动区之外，虽然辅助功能树仍列出按钮，绘制结果却遮住了它。
 - 先给新建按钮、间距和两侧留白分配宽度，再将剩余宽度作为固定的标签滚动视口。把玻璃合成容器移入滚动区，使选中胶囊和标签内容受同一边界裁切。工作区恢复、选中项变化、标签数量或视口宽度变化时，按需将活动标签滚入视口。
 - 在 macOS 27.0.1 arm64 重建并启动本地应用，在实际 14 个标签的分栏和仅编辑器布局目视确认末尾选中胶囊完整且新建按钮独立可见。按屏幕坐标点击标签栏加号，确认新建并选中临时空白标签，再将其关闭并恢复原选中项。增加标签栏宽度预留及滚动阈值断言，`CPN_REQUIRE_GNU_CPP=1 bash script/test_macos.sh` 的 114 项测试全部通过。
+
+## 2026-12-06T17:19:33.7220679+08:00 — 为双端 Logo 增加框架角标
+
+- 为两版 1024 × 1024 Logo 各导出一个带角标的展示版本。右下角以蓝底白字标识 WinUI 3，以橙底白字标识 SwiftUI。两枚角标由内置 ImageGen 生成，使用框架名称与自制底形。 [WinUI 3 角标版](docs/branding/cpeditor-native-winui3-badged.png) · [SwiftUI 角标版](docs/branding/cpeditor-native-swiftui-badged.png) · [Microsoft 品牌指南](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) · [Apple 品牌指南](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html)
+- 合成时保留角标自身的宽高比，将两个 330 像素宽的角标按同一右下锚点放置。原画内的尖括号和三个方点与角标之间均有间隔。
+- 在 Windows 10 22H2（19045）、PowerShell 7.6.9 上逐像素核对，两个导出文件在各自角标矩形外与原稿完全一致。WinUI 3 仍为四角透明的 RGBA，SwiftUI 为不透明 RGB。以白色和 `#202020` 背景检查 256、128、64、32 和 24 像素。128 像素预览可读出框架名，24 像素下可借蓝、橙两色区分。
+- 首次推送因远端 main 已新增三个 macOS 提交而被拒绝。将本次提交重放至远端新版本，并保留双方的记录。
+
+<details>
+<summary>内置 ImageGen 的角标提示词</summary>
+
+### WinUI 3
+
+```text
+Use case: logo-brand. Produce ONLY a small original framework-identification badge that will be composited onto the lower-right of a CPEditor-Native project icon. Print exactly “WinUI 3” in a bold clean geometric sans-serif, with a single narrow but unmistakably visible space before 3 and precise capitalization. The exact printed text is WinUI 3. Center the text in one row in a solid saturated dark royal blue (#244FBD) horizontal rounded rectangle with modest Fluent-style corner rounding (corner radius about one sixth of its height). Approximate rectangle aspect ratio 2.7:1. White lettering in ideal high contrast, comfortable symmetric padding all around, optically centered. Use a flat crisp front-facing design and uniform clean curves. A very thin warm-white keyline outside the rectangle is optional for separation over teal or dark backgrounds. Badge only, large and centered in the output with true transparent alpha everywhere outside it. No other words, logos, glyphs, color gradients, textures, shadows, reflections, glow, bevel or mockup. No Windows panes, no Microsoft insignia and no official product logo; the custom badge identifies the edition by name.
+```
+
+### SwiftUI
+
+```text
+Use case: logo-brand. Produce ONLY a small original framework-identification badge that will be composited onto the lower-right of a CPEditor-Native project icon. Print exactly “SwiftUI” in a bold clean geometric sans-serif with precise capitalization and no space. The exact printed text is SwiftUI. Center the text in one row in a solid warm dark burnt orange (#B04425) horizontal rounded rectangle with continuous softly rounded corners (corner radius about one third of its height). Approximate rectangle aspect ratio 2.7:1. White lettering in ideal high contrast, comfortable symmetric padding all around, optically centered. Use a flat crisp front-facing design and uniform clean curves. A very thin warm-white keyline outside the rectangle is optional for separation over teal or dark backgrounds. Badge only, large and centered in the output with true transparent alpha everywhere outside it. No other words, logos, glyphs, color gradients, textures, shadows, reflections, glow, bevel or mockup. No bird or Apple insignia and no official product logo; the custom badge identifies the edition by name.
+```
+
+</details>
