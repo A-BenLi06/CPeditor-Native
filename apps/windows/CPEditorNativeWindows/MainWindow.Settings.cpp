@@ -98,7 +98,7 @@ Expander settings_expander(hstring const& title, hstring const& description, wch
     expander.HorizontalAlignment(HorizontalAlignment::Stretch);
     expander.HorizontalContentAlignment(HorizontalAlignment::Stretch);
     expander.MinHeight(66);
-    expander.CornerRadius(CornerRadius{6});
+    expander.CornerRadius(CornerRadius{6, 6, 6, 6});
     expander.Header(settings_row_content(title, description, glyph));
     expander.Content(body);
     return expander;

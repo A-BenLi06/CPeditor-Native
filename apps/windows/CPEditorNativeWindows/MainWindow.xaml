@@ -406,8 +406,8 @@
                                                         VerticalAlignment="Center"
                                                         HorizontalAlignment="Center">
                                                 <Ellipse x:Name="SummaryDot"
-                                                         Width="5"
-                                                         Height="5"
+                                                         Width="6"
+                                                         Height="6"
                                                          VerticalAlignment="Center" />
                                                 <ProgressRing x:Name="SummaryProgressRing"
                                                               Width="11"
@@ -439,8 +439,8 @@
                                                         Spacing="5"
                                                         VerticalAlignment="Center">
                                                 <Ellipse x:Name="OutdatedDot"
-                                                         Width="5"
-                                                         Height="5"
+                                                         Width="6"
+                                                         Height="6"
                                                          VerticalAlignment="Center" />
                                                 <TextBlock x:Name="OutdatedBadgeText"
                                                            FontSize="11"
@@ -738,8 +738,8 @@
                             Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                             <Ellipse x:Name="StatusCompanionDot"
-                                     Width="5"
-                                     Height="5"
+                                     Width="6"
+                                     Height="6"
                                      VerticalAlignment="Center" />
                             <TextBlock x:Name="StatusCompanionText"
                                        FontSize="10.5"

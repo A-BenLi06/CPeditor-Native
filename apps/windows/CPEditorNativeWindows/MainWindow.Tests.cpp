@@ -91,6 +91,7 @@ Border make_column_header(hstring const& title, TextBlock& bytes_label, Framewor
 
     Border bar;
     bar.Height(30);
+    bar.CornerRadius(CornerRadius{5, 5, 0, 0});
     bar.Child(header_grid);
     bar.BorderThickness(Thickness{0, 0, 0, 1});
     bar.BorderBrush(lookup_brush(L"CardStrokeColorDefaultBrush"));
@@ -210,8 +211,8 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     // Fluent Card Chrome with inset 3px rounded semantic stripe + implicit transitions
     Border outer;
-    outer.CornerRadius(CornerRadius{8});
-    outer.BorderThickness(Thickness{1});
+    outer.CornerRadius(CornerRadius{8, 8, 8, 8});
+    outer.BorderThickness(Thickness{1, 1, 1, 1});
     outer.BorderBrush(lookup_brush(L"CardStrokeColorDefaultBrush"));
     outer.Background(lookup_brush(L"CardBackgroundFillColorDefaultBrush"));
     BrushTransition card_bg_t;
@@ -233,7 +234,7 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     Border stripe;
     stripe.Width(3);
-    stripe.CornerRadius(CornerRadius{2});
+    stripe.CornerRadius(CornerRadius{2, 2, 2, 2});
     stripe.Margin(Thickness{5, 10, 0, 10});
     stripe.HorizontalAlignment(HorizontalAlignment::Left);
     stripe.Background(SolidColorBrush{Windows::UI::Color{0, 0, 0, 0}});
@@ -293,8 +294,8 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     Border verdict_badge;
     verdict_badge.Height(20);
     verdict_badge.MinWidth(42);
-    verdict_badge.CornerRadius(CornerRadius{10});
-    verdict_badge.BorderThickness(Thickness{1});
+    verdict_badge.CornerRadius(CornerRadius{10, 10, 10, 10});
+    verdict_badge.BorderThickness(Thickness{1, 1, 1, 1});
     verdict_badge.Padding(Thickness{8, 0, 8, 0});
     verdict_badge.VerticalAlignment(VerticalAlignment::Center);
     verdict_badge.HorizontalAlignment(HorizontalAlignment::Left);
@@ -309,8 +310,8 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     verdict_row.VerticalAlignment(VerticalAlignment::Center);
     verdict_row.HorizontalAlignment(HorizontalAlignment::Center);
     Shapes::Ellipse verdict_dot;
-    verdict_dot.Width(5);
-    verdict_dot.Height(5);
+    verdict_dot.Width(6);
+    verdict_dot.Height(6);
     verdict_dot.VerticalAlignment(VerticalAlignment::Center);
     verdict_dot.Fill(VerdictBrush("NotRun"));
     TextBlock verdict_text;
@@ -376,8 +377,8 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     auto make_cell_shell = [](UIElement const& hdr, TextBox const& editor) {
         Border shell;
-        shell.CornerRadius(CornerRadius{6});
-        shell.BorderThickness(Thickness{1});
+        shell.CornerRadius(CornerRadius{6, 6, 6, 6});
+        shell.BorderThickness(Thickness{1, 1, 1, 1});
         shell.BorderBrush(lookup_brush(L"CardStrokeColorDefaultBrush"));
         Grid g;
         RowDefinition r0, r1;
@@ -924,13 +925,15 @@ void MainWindow::RenderResult(std::shared_ptr<Document> const& document) {
         auto const verdict = label == runner_configuration_.verdict_labels.end()
             ? strings_.get(L"RunUnknown") : strings_.get(to_hstring(label->second));
         auto const fg = VerdictBrush(result->verdict);
-        test->stripe.Background(fg);
+        bool const not_run = (result->verdict == "NotRun");
+        test->stripe.Background(not_run ? SolidColorBrush{Windows::UI::Color{0, 0, 0, 0}} : fg);
         test->verdict_badge.Background(VerdictBackgroundBrush(result->verdict));
         test->verdict_badge.BorderBrush(VerdictBorderBrush(result->verdict));
         if (test->verdict_dot) test->verdict_dot.Fill(fg);
         test->verdict_text.Foreground(fg);
         test->verdict_text.Text(verdict);
-        test->elapsed_text.Text(hstring{UiStrings::format(strings_.get(L"SampleElapsedFormat"), {std::to_wstring(result->elapsed_ms)})});
+        test->elapsed_text.Text(not_run ? hstring{}
+            : hstring{UiStrings::format(strings_.get(L"SampleElapsedFormat"), {std::to_wstring(result->elapsed_ms)})});
         test->output_box.Text(RenderBytes(result->standard_output));
         test->output_bytes_label.Text(hstring{UiStrings::format(strings_.get(L"BytesBadgeFormat"), {std::to_wstring(result->stdout_total_bytes)})});
 

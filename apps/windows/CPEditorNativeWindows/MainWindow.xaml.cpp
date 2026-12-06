@@ -813,9 +813,9 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     Border tab_badge;
     tab_badge.Height(18);
     tab_badge.MinWidth(28);
-    tab_badge.CornerRadius(CornerRadius{9});
-    tab_badge.BorderThickness(Thickness{1});
-    tab_badge.Padding(Thickness{6, 0, 6, 0});
+    tab_badge.CornerRadius(CornerRadius{9, 9, 9, 9});
+    tab_badge.BorderThickness(Thickness{1, 1, 1, 1});
+    tab_badge.Padding(Thickness{7, 0, 7, 0});
     tab_badge.VerticalAlignment(VerticalAlignment::Center);
     tab_badge.Visibility(Visibility::Collapsed);
     BrushTransition tab_bg_t;
@@ -831,8 +831,8 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     tab_badge_text.Margin(Thickness{0, 0, 0, 1});
     tab_badge.Child(tab_badge_text);
     Shapes::Ellipse tab_dirty_dot;
-    tab_dirty_dot.Width(7);
-    tab_dirty_dot.Height(7);
+    tab_dirty_dot.Width(6);
+    tab_dirty_dot.Height(6);
     tab_dirty_dot.VerticalAlignment(VerticalAlignment::Center);
     tab_dirty_dot.Margin(Thickness{1, 1, 0, 0});
     tab_dirty_dot.Fill(Application::Current().Resources().Lookup(box_value(L"SystemFillColorCautionBrush")).as<Brush>());
@@ -867,7 +867,7 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
 
     // Per-document Native Fluent Expander Compiler Output Card (inside scrollable test_panel)
     Expander c_exp;
-    c_exp.CornerRadius(CornerRadius{8});
+    c_exp.CornerRadius(CornerRadius{8, 8, 8, 8});
     c_exp.HorizontalAlignment(HorizontalAlignment::Stretch);
     c_exp.HorizontalContentAlignment(HorizontalAlignment::Stretch);
     c_exp.Visibility(Visibility::Collapsed);
@@ -885,8 +885,8 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     c_title_row.VerticalAlignment(VerticalAlignment::Center);
     Border c_badge;
     c_badge.Height(20);
-    c_badge.CornerRadius(CornerRadius{10});
-    c_badge.BorderThickness(Thickness{1});
+    c_badge.CornerRadius(CornerRadius{10, 10, 10, 10});
+    c_badge.BorderThickness(Thickness{1, 1, 1, 1});
     c_badge.Padding(Thickness{8, 0, 8, 0});
     c_badge.VerticalAlignment(VerticalAlignment::Center);
     StackPanel c_badge_row;
@@ -894,8 +894,8 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     c_badge_row.Spacing(5);
     c_badge_row.VerticalAlignment(VerticalAlignment::Center);
     Shapes::Ellipse c_dot;
-    c_dot.Width(5);
-    c_dot.Height(5);
+    c_dot.Width(6);
+    c_dot.Height(6);
     c_dot.VerticalAlignment(VerticalAlignment::Center);
     TextBlock c_header;
     c_header.FontSize(11);
@@ -939,6 +939,7 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     c_out_text.FontSize(12);
     c_out_text.TextWrapping(TextWrapping::NoWrap);
     c_out_text.IsTextSelectionEnabled(true);
+    c_out_text.Padding(Thickness{0, 0, 0, 14});
     c_scroll.Content(c_out_text);
     c_exp.Content(c_scroll);
 
@@ -954,9 +955,9 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
 
     // Empty samples Fluent guide card
     Border empty_card;
-    empty_card.Padding(Thickness{20});
-    empty_card.CornerRadius(CornerRadius{8});
-    empty_card.BorderThickness(Thickness{1});
+    empty_card.Padding(Thickness{20, 20, 20, 20});
+    empty_card.CornerRadius(CornerRadius{8, 8, 8, 8});
+    empty_card.BorderThickness(Thickness{1, 1, 1, 1});
     empty_card.BorderBrush(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
     empty_card.Background(Application::Current().Resources().Lookup(box_value(L"CardBackgroundFillColorDefaultBrush")).as<Brush>());
     StackPanel empty_stack;
@@ -980,7 +981,7 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     Button empty_add_btn;
     empty_add_btn.Content(box_value(strings_.get(L"AddSampleTip")));
     empty_add_btn.HorizontalAlignment(HorizontalAlignment::Center);
-    empty_add_btn.CornerRadius(CornerRadius{6});
+    empty_add_btn.CornerRadius(CornerRadius{6, 6, 6, 6});
     empty_stack.Children().Append(empty_icon);
     empty_stack.Children().Append(empty_title);
     empty_stack.Children().Append(empty_hint);

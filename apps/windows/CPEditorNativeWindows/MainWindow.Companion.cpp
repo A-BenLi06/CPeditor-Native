@@ -20,8 +20,8 @@ namespace {
 Border make_preview_card(hstring const& title, hstring const& input_label, hstring const& input_text,
                          hstring const& expected_label, hstring const& expected_text) {
     Border card;
-    card.CornerRadius(CornerRadius{8});
-    card.BorderThickness(Thickness{1});
+    card.CornerRadius(CornerRadius{8, 8, 8, 8});
+    card.BorderThickness(Thickness{1, 1, 1, 1});
     card.BorderBrush(Application::Current().Resources().Lookup(box_value(L"CardStrokeColorDefaultBrush")).as<Brush>());
     card.Background(Application::Current().Resources().Lookup(box_value(L"CardBackgroundFillColorDefaultBrush")).as<Brush>());
     card.Padding(Thickness{10, 8, 10, 10});
