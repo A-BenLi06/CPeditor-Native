@@ -1,6 +1,6 @@
 # 实施状态与证据
 
-更新时间：2026-11-30T10:41:59.2528944+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
+更新时间：2026-12-06T22:05:12.5805821+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
 
 | 阶段 | 状态 | 当前证据与剩余工作 |
 | --- | --- | --- |
@@ -16,6 +16,11 @@
 macOS 执行主机：macOS 27.0.1 arm64，Xcode 27.2，Swift 6.4.2，Apple Clang 21，CMake 4.4.3，Homebrew GCC 15.2.0_1（`/opt/homebrew/bin/g++-15`）。Windows 执行主机：Windows 10 22H2 专业工作站版（19045 / SKU 161 x64），PowerShell 7.7.0，VS 2026 Build Tools（18.6.3 / v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`），已在补齐 WinUI C++ 工具组件后完整通过 Debug 部署启动与 Release 构建；因命令运行环境位于隔离桌面 `WinSta0\exebox-*`，无法跨桌面截取 `WinSta0\Default` 交互窗口截图，交互界面、中文 IME 与高 DPI 验收仍需在交互桌面手动完成。
 
 ## 本轮可复核证据
+
+- **Windows 10 22H2 WinUI 3 Fluent 2 状态胶囊、矢量圆点与样例表头对齐精修**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
+  - **胶囊尺寸、描边与矢量圆点统一**：将标题栏标签页状态胶囊（`18px`）与已修改指示点（`7×7` `Shapes::Ellipse`）、Test Cases 头部 `SummaryBadge` / `OutdatedBadge`（`20px` 跑道形胶囊 + `5×5` `Shapes::Ellipse` + `1px` 语义边框）、样例卡片 `verdict_badge`（`20px` + `VerticalAlignment::Center` + `MinWidth=42` + `5×5` 矢量圆点）、编译器 `Expander` 内联胶囊以及底栏 `1×11` 分隔线与 `18px` Companion 监听胶囊统一接入 `LineStackingStrategy::BlockLineHeight` 光学居中与浅/深双主题 `RefreshThemeSensitiveBadges()` 同步重绘。
+  - **约束复选框消除头高拉伸**：将样例头部 `enabled_box` 与 `Expected` 列头 `has_expected_box` 显式收紧为 `MinHeight=0`、`20×20` 尺寸，并将 `make_column_header` 锁定 `Height=30`，修复 `DefaultCheckBoxStyle`（`MinHeight=32`）导致的 `verdict_badge` 纵向拉伸矩形与三列首行错位问题。
+  - **验证与实机运行**：执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`（`automatedPassed: true`，`coreTestsPassed`/`bridgeTestsPassed`/`sessionTestsPassed`/`companionTestsPassed` 全 `True`，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**）；Release 包 `CPEditorNative.Windows.M0_0.1.2.0_x64__z382nevsts2ce` 激活运行 `PID 24928`（`Responding: True`，`125` 模块，`0` 崩溃）。
 
 - **Windows 10 22H2 WinUI 3 4 区高密度窗口排布重构**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
   - **窗口纵向/横向减冗余重构**：将 `TabView` 迁入自定义标题栏 `Grid.Row="0"`（配置 `TabStripHeader` 徽章与 `TabStripFooter` 拖曳区），并收紧 `TabViewHeaderPadding` / `MenuBarItemButtonPadding` 主题度量；在分栏且 TestsInspector 可见时自动收起顶部重复 `Commands` 快速运行条；将右栏头部压缩为 2 行（`Checker` 下拉菜单并入标题行），并增加 `520px` 默认右栏宽。

@@ -136,10 +136,10 @@ void MainWindow::ApplyWorkspaceUiPreferences() {
     if (auto doc = CurrentDocument()) {
         UpdateDocument(doc);
         UpdateCheckerMenuState(doc);
-        if (doc->result) RenderResult(doc);
     } else {
         UpdateCheckerMenuState({});
     }
+    RefreshThemeSensitiveBadges();
 }
 
 void MainWindow::RescanToolchains() {

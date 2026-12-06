@@ -101,6 +101,7 @@ private:
         Microsoft::UI::Xaml::Controls::TextBlock title{nullptr};
         Microsoft::UI::Xaml::Controls::CheckBox enabled{nullptr};
         Microsoft::UI::Xaml::Controls::Border verdict_badge{nullptr};
+        Microsoft::UI::Xaml::Shapes::Ellipse verdict_dot{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock verdict_text{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock elapsed_text{nullptr};
         Microsoft::UI::Xaml::Controls::Button copy_output{nullptr};
@@ -132,7 +133,7 @@ private:
 
     struct Document {
         Microsoft::UI::Xaml::Controls::TabViewItem tab{nullptr};
-        Microsoft::UI::Xaml::Controls::Border tab_dirty_dot{nullptr};
+        Microsoft::UI::Xaml::Shapes::Ellipse tab_dirty_dot{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock tab_title{nullptr};
         Microsoft::UI::Xaml::Controls::Border tab_badge{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock tab_badge_text{nullptr};
@@ -142,8 +143,10 @@ private:
         Microsoft::UI::Xaml::Controls::ScrollViewer test_view{nullptr};
         Microsoft::UI::Xaml::Controls::StackPanel test_panel{nullptr};
         Microsoft::UI::Xaml::Controls::Expander compiler_expander{nullptr};
-        Microsoft::UI::Xaml::Controls::Border compiler_accent_bar{nullptr};
+        Microsoft::UI::Xaml::Controls::Border compiler_badge{nullptr};
+        Microsoft::UI::Xaml::Shapes::Ellipse compiler_dot{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock compiler_header{nullptr};
+        Microsoft::UI::Xaml::Controls::TextBlock compiler_meta{nullptr};
         Microsoft::UI::Xaml::Controls::Button compiler_copy{nullptr};
         Microsoft::UI::Xaml::Controls::ScrollViewer compiler_scroll{nullptr};
         Microsoft::UI::Xaml::Controls::TextBlock compiler_output_text{nullptr};
@@ -284,6 +287,8 @@ private:
     [[nodiscard]] std::wstring ComputeTabTitle(std::shared_ptr<Document> const&) const;
     [[nodiscard]] Microsoft::UI::Xaml::Media::SolidColorBrush VerdictBrush(std::string_view verdict);
     [[nodiscard]] Microsoft::UI::Xaml::Media::SolidColorBrush VerdictBackgroundBrush(std::string_view verdict);
+    [[nodiscard]] Microsoft::UI::Xaml::Media::SolidColorBrush VerdictBorderBrush(std::string_view verdict);
+    void RefreshThemeSensitiveBadges();
     [[nodiscard]] bool WorkspaceMutable() const noexcept;
     [[nodiscard]] bool WorkspaceRevisionAvailable() const noexcept;
     [[nodiscard]] bool TryBeginFinalRevision(bool owned_busy, FinalRevisionLease&);

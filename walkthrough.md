@@ -982,3 +982,15 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 将 ICO 嵌入 EXE 并提供给 WinUI 3 原生窗口标题栏。应用自绘标签栏使用同套包内图片资源。 [Microsoft 应用图标资源规范](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction) · [标题栏图标文档](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar?tabs=winui3)
 - 在 Windows 10 22H2 专业工作站版（19045 x64）、PowerShell 7.6.9 上，Release x64 的应用构建为 0 警告、0 错误，编辑提交文本、Core Adapter、Session 与 Companion 测试均通过。首轮 Core 的 Companion 并发断言失败，在初始化 MSVC 环境后串行复跑通过 17/17。
 - 核对 22 张包内 PNG 的 SHA-256、对应的 PRI 资源条目和嵌入 EXE 的 ICO。完成 MakeAppx 验证打包，在已有 v0.1.2 安装旁注册独立测试包族，实际启动 Release EXE 并目视确认带蓝角标的标志出现在窗口标题栏，验证后注销临时包族。证据位于 `out/windows/x64/Release/logo-check-6989fd40/`，串行测试日志位于 `out/windows/x64/Release/ctest-logo-serial.log`。
+
+
+## 2026-12-06T22:05:12.5805821+08:00 — 精细化 WinUI 3 Fluent 2 状态胶囊、矢量圆点与样例表头对齐
+
+- 针对用户反馈及实机截图定位导致状态标签变形的四处根因：`TestView::verdict_badge` 所在 `StackPanel` 被 WinUI 3 默认 `CheckBox`（`MinHeight="32"`）撑高且徽章未设置 `VerticalAlignment::Center`，使 `AC` 标签被拉成 `28×32px` 矩形；`Expected` 列头 `has_expected_box` 同样受 `MinHeight="32"` 影响导致首行与 `Input`/`Output` 不齐；标签页脏点使用小尺寸 `Border` 在非整数缩放下易出现锯齿；全局状态徽章缺少统一高度、细边框、矢量指示点与 `BlockLineHeight` 光学居中。
+- 在 `pch.h` 引入 `<winrt/Microsoft.UI.Xaml.Shapes.h>`，并在 `MainWindow.xaml`、`MainWindow.xaml.h`、`MainWindow.xaml.cpp`、`MainWindow.Tests.cpp`、`MainWindow.Companion.cpp` 与 `MainWindow.Settings.cpp` 完成以下重构：
+  - 将 `SummaryBadge`、`OutdatedBadge`、`verdict_badge` 与编译器 `Expander` 头部胶囊统一为 `Height=20`、`CornerRadius=10`、`BorderThickness=1` 跑道形徽章，内置 `5×5` `Shapes::Ellipse` 状态圆点与 `LineStackingStrategy::BlockLineHeight` + `Margin="0,0,0,1"` 光学居中文本（局部显式使用 `Shapes::Ellipse` 限定以避开 `<wingdi.h>` 全局 `::Ellipse` 重名）；补充 `"Outdated"` 与 `"Running"` 语义边框/底色。
+  - 将标签栏 `tab_badge` 规范为 `Height=18`、`MinWidth=28`、`CornerRadius=9`、`BorderThickness=1`，并将 `tab_dirty_dot` 替换为平滑矢量 `7×7` `Shapes::Ellipse`。
+  - 锁定 `make_column_header` `Height=30`，为样例开关 `enabled_box` 与 `has_expected_box` 设置 `MinHeight=0`、`20×20` 约束，使样例标题栏与三列表头行高严格对齐。
+  - 将编译区 `compiler_accent_bar` 升级为 `Expander` 头部的 `compiler_badge` + `compiler_dot` + 次级耗时 `compiler_meta`，在 `WorkspaceStatusBar` 增加 `1×11` 纵向分隔线并将 Companion 监听指示收拢进 `18px` 胶囊（`StatusCompanionBadge`）。
+  - 实现 `RefreshThemeSensitiveBadges()` 并接入窗口构造、`ActualThemeChanged` 与 `ApplyWorkspaceUiPreferences()`，确保浅/深主题切换后所有已判题、过期与运行态标签即时同步配色。
+- 在目标平台 Windows 10 22H2 专业工作站版（`10.0.19045` / SKU `161` x64，VS 2026 Build Tools v145 / Windows SDK `10.0.26100.0` / PowerShell 7.7.0）依次执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`，均退出 `0`：`CPEditorNativeWindows.vcxproj` Debug 与 Release 均为 **0 警告 0 错误**；`verification-report.json` 与 `build-result.json` 确认 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`；Release 包 `CPEditorNative.Windows.M0_0.1.2.0_x64__z382nevsts2ce` 成功部署至 `out\windows\x64\Release\layout` 并激活运行（`PID 24928`，相隔 3 秒两次查询均 `Responding: True`，已加载 `125` 个模块，近 15 分钟 `Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。交互式桌面 `WinSta0\Default` 的实际视觉效果留待用户验收；未修改版本号（保持 `0.1.2`）及任何第三方子模块。

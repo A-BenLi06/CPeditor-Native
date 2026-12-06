@@ -30,6 +30,7 @@ using namespace Microsoft::UI::Xaml::Hosting;
 using namespace Microsoft::UI::Xaml::Input;
 using namespace Microsoft::UI::Xaml::Media;
 using namespace Microsoft::UI::Xaml::Media::Animation;
+using namespace Microsoft::UI::Xaml::Shapes;
 using cpn::windows::CheckerConfiguration;
 using cpn::windows::CheckerModel;
 using cpn::windows::FileStore;
@@ -127,6 +128,7 @@ MainWindow::MainWindow() {
     ToolTipService::SetToolTip(StartCompanionButton(), box_value(strings_.get(L"StartCompanionTip")));
     ToolTipService::SetToolTip(StopCompanionButton(), box_value(strings_.get(L"StopCompanionTip")));
     UpdateLayoutModeButtons();
+    RefreshThemeSensitiveBadges();
 
     if (auto split_protected = SplitHandle().try_as<Microsoft::UI::Xaml::IUIElementProtected>()) {
         split_protected.ProtectedCursor(InputSystemCursor::Create(InputSystemCursorShape::SizeWestEast));
@@ -143,7 +145,10 @@ MainWindow::MainWindow() {
         }
     });
     theme_changed_ = Root().ActualThemeChanged(auto_revoke, [weak](auto const&, auto const&) {
-        if (auto self = weak.get()) self->UpdateTitleBarTheme();
+        if (auto self = weak.get()) {
+            self->UpdateTitleBarTheme();
+            self->RefreshThemeSensitiveBadges();
+        }
     });
     root_size_changed_ = Root().SizeChanged(auto_revoke, [weak](auto const&, auto const&) {
         if (auto self = weak.get()) self->UpdateTitleBarInsets();
@@ -601,6 +606,41 @@ void MainWindow::UpdateLayoutModeButtons() {
     MenuViewTestsOnlyItem().IsChecked(view_mode_ == ViewMode::TestsOnly);
 }
 
+void MainWindow::RefreshThemeSensitiveBadges() {
+    auto const outdated_fg = VerdictBrush("Outdated");
+    OutdatedBadge().Background(VerdictBackgroundBrush("Outdated"));
+    OutdatedBadge().BorderBrush(VerdictBorderBrush("Outdated"));
+    OutdatedDot().Fill(outdated_fg);
+    OutdatedBadgeText().Foreground(outdated_fg);
+
+    auto const companion_fg = VerdictBrush("AC");
+    StatusCompanionBadge().Background(VerdictBackgroundBrush("AC"));
+    StatusCompanionBadge().BorderBrush(VerdictBorderBrush("AC"));
+    StatusCompanionDot().Fill(companion_fg);
+    StatusCompanionText().Foreground(companion_fg);
+
+    UpdateLayoutModeButtons();
+    for (auto const& doc : documents_) {
+        UpdateSummaryBadge(doc);
+        RenderCompilerBanner(doc);
+        if (doc->result) {
+            RenderResult(doc);
+        } else {
+            auto const neutral_bg = VerdictBackgroundBrush("NotRun");
+            auto const neutral_border = VerdictBorderBrush("NotRun");
+            auto const neutral_fg = VerdictBrush("NotRun");
+            for (auto const& test : doc->tests) {
+                if (test->verdict_badge) {
+                    test->verdict_badge.Background(neutral_bg);
+                    test->verdict_badge.BorderBrush(neutral_border);
+                }
+                if (test->verdict_dot) test->verdict_dot.Fill(neutral_fg);
+                if (test->verdict_text) test->verdict_text.Foreground(neutral_fg);
+            }
+        }
+    }
+}
+
 void MainWindow::SetViewMode(ViewMode mode) {
     ShowWorkspace();
     ViewMode const previous = view_mode_;
@@ -765,13 +805,18 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     StackPanel tab_hdr;
     tab_hdr.Orientation(Orientation::Horizontal);
     tab_hdr.Spacing(6);
+    tab_hdr.VerticalAlignment(VerticalAlignment::Center);
     TextBlock tab_title;
     tab_title.FontSize(12);
     tab_title.TextTrimming(TextTrimming::CharacterEllipsis);
     tab_title.VerticalAlignment(VerticalAlignment::Center);
     Border tab_badge;
+    tab_badge.Height(18);
+    tab_badge.MinWidth(28);
     tab_badge.CornerRadius(CornerRadius{9});
-    tab_badge.Padding(Thickness{6, 1, 6, 1});
+    tab_badge.BorderThickness(Thickness{1});
+    tab_badge.Padding(Thickness{6, 0, 6, 0});
+    tab_badge.VerticalAlignment(VerticalAlignment::Center);
     tab_badge.Visibility(Visibility::Collapsed);
     BrushTransition tab_bg_t;
     tab_bg_t.Duration(std::chrono::milliseconds(200));
@@ -779,13 +824,18 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     TextBlock tab_badge_text;
     tab_badge_text.FontSize(10);
     tab_badge_text.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
+    tab_badge_text.VerticalAlignment(VerticalAlignment::Center);
+    tab_badge_text.HorizontalAlignment(HorizontalAlignment::Center);
+    tab_badge_text.LineHeight(12);
+    tab_badge_text.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+    tab_badge_text.Margin(Thickness{0, 0, 0, 1});
     tab_badge.Child(tab_badge_text);
-    Border tab_dirty_dot;
-    tab_dirty_dot.Width(6);
-    tab_dirty_dot.Height(6);
-    tab_dirty_dot.CornerRadius(CornerRadius{3});
+    Shapes::Ellipse tab_dirty_dot;
+    tab_dirty_dot.Width(7);
+    tab_dirty_dot.Height(7);
     tab_dirty_dot.VerticalAlignment(VerticalAlignment::Center);
-    tab_dirty_dot.Background(Application::Current().Resources().Lookup(box_value(L"SystemFillColorCautionBrush")).as<Brush>());
+    tab_dirty_dot.Margin(Thickness{1, 1, 0, 0});
+    tab_dirty_dot.Fill(Application::Current().Resources().Lookup(box_value(L"SystemFillColorCautionBrush")).as<Brush>());
     tab_dirty_dot.Visibility(Visibility::Collapsed);
     tab_hdr.Children().Append(tab_title);
     tab_hdr.Children().Append(tab_badge);
@@ -833,17 +883,36 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     c_title_row.Orientation(Orientation::Horizontal);
     c_title_row.Spacing(8);
     c_title_row.VerticalAlignment(VerticalAlignment::Center);
-    Border c_accent;
-    c_accent.Width(3);
-    c_accent.Height(16);
-    c_accent.CornerRadius(CornerRadius{2});
-    c_accent.VerticalAlignment(VerticalAlignment::Center);
+    Border c_badge;
+    c_badge.Height(20);
+    c_badge.CornerRadius(CornerRadius{10});
+    c_badge.BorderThickness(Thickness{1});
+    c_badge.Padding(Thickness{8, 0, 8, 0});
+    c_badge.VerticalAlignment(VerticalAlignment::Center);
+    StackPanel c_badge_row;
+    c_badge_row.Orientation(Orientation::Horizontal);
+    c_badge_row.Spacing(5);
+    c_badge_row.VerticalAlignment(VerticalAlignment::Center);
+    Shapes::Ellipse c_dot;
+    c_dot.Width(5);
+    c_dot.Height(5);
+    c_dot.VerticalAlignment(VerticalAlignment::Center);
     TextBlock c_header;
-    c_header.FontSize(12);
+    c_header.FontSize(11);
     c_header.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
     c_header.VerticalAlignment(VerticalAlignment::Center);
-    c_title_row.Children().Append(c_accent);
-    c_title_row.Children().Append(c_header);
+    c_header.LineHeight(14);
+    c_header.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+    c_header.Margin(Thickness{0, 0, 0, 1});
+    c_badge_row.Children().Append(c_dot);
+    c_badge_row.Children().Append(c_header);
+    c_badge.Child(c_badge_row);
+    TextBlock c_meta;
+    c_meta.FontSize(11);
+    c_meta.Foreground(Application::Current().Resources().Lookup(box_value(L"TextFillColorSecondaryBrush")).as<Brush>());
+    c_meta.VerticalAlignment(VerticalAlignment::Center);
+    c_title_row.Children().Append(c_badge);
+    c_title_row.Children().Append(c_meta);
     Grid::SetColumn(c_title_row, 0);
     c_hdr_grid.Children().Append(c_title_row);
 
@@ -874,8 +943,10 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     c_exp.Content(c_scroll);
 
     document->compiler_expander = c_exp;
-    document->compiler_accent_bar = c_accent;
+    document->compiler_badge = c_badge;
+    document->compiler_dot = c_dot;
     document->compiler_header = c_header;
+    document->compiler_meta = c_meta;
     document->compiler_copy = c_copy;
     document->compiler_scroll = c_scroll;
     document->compiler_output_text = c_out_text;

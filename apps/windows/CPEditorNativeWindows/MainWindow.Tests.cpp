@@ -12,6 +12,7 @@ using namespace Windows::Foundation;
 using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 using namespace Microsoft::UI::Xaml::Media;
+using namespace Microsoft::UI::Xaml::Shapes;
 using cpn::windows::CheckerModel;
 using cpn::windows::FileStore;
 using cpn::windows::UiStrings;
@@ -56,7 +57,8 @@ Button make_compact_icon_button(wchar_t const* glyph, hstring const& tip, int si
 }
 Border make_column_header(hstring const& title, TextBlock& bytes_label, FrameworkElement const& right_control) {
     Grid header_grid;
-    header_grid.Padding(Thickness{10, 4, 6, 4});
+    header_grid.Padding(Thickness{10, 0, 6, 0});
+    header_grid.VerticalAlignment(VerticalAlignment::Stretch);
     ColumnDefinition c0, c1;
     c0.Width(GridLength{1, GridUnitType::Star});
     c1.Width(GridLength{0, GridUnitType::Auto});
@@ -71,8 +73,10 @@ Border make_column_header(hstring const& title, TextBlock& bytes_label, Framewor
     label.Text(title);
     label.FontSize(11);
     label.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
-    bytes_label.FontSize(11);
-    bytes_label.Opacity(0.68);
+    label.Foreground(lookup_brush(L"TextFillColorSecondaryBrush"));
+    label.VerticalAlignment(VerticalAlignment::Center);
+    bytes_label.FontSize(10.5);
+    bytes_label.Foreground(lookup_brush(L"TextFillColorTertiaryBrush"));
     bytes_label.VerticalAlignment(VerticalAlignment::Center);
     left.Children().Append(label);
     left.Children().Append(bytes_label);
@@ -80,11 +84,13 @@ Border make_column_header(hstring const& title, TextBlock& bytes_label, Framewor
     header_grid.Children().Append(left);
 
     if (right_control) {
+        right_control.VerticalAlignment(VerticalAlignment::Center);
         Grid::SetColumn(right_control, 1);
         header_grid.Children().Append(right_control);
     }
 
     Border bar;
+    bar.Height(30);
     bar.Child(header_grid);
     bar.BorderThickness(Thickness{0, 0, 0, 1});
     bar.BorderBrush(lookup_brush(L"CardStrokeColorDefaultBrush"));
@@ -97,32 +103,55 @@ namespace winrt::CPEditorNativeWindows::implementation {
 SolidColorBrush MainWindow::VerdictBrush(std::string_view verdict) {
     bool const dark = Root().ActualTheme() == ElementTheme::Dark;
     if (verdict == "AC" || verdict == "Accepted" || verdict == "Succeeded") {
-        return SolidColorBrush{dark ? Windows::UI::Color{255, 108, 203, 95} : Windows::UI::Color{255, 16, 124, 16}};
+        return SolidColorBrush{dark ? Windows::UI::Color{255, 108, 203, 95} : Windows::UI::Color{255, 15, 123, 15}};
     }
     if (verdict == "WA" || verdict == "CompilationError" || verdict == "Failed") {
         return SolidColorBrush{dark ? Windows::UI::Color{255, 255, 153, 164} : Windows::UI::Color{255, 196, 43, 28}};
     }
-    if (verdict == "TLE" || verdict == "RE" || verdict == "OLE" || verdict == "CheckerError" || verdict == "InfrastructureError") {
+    if (verdict == "TLE" || verdict == "RE" || verdict == "OLE" || verdict == "CheckerError" || verdict == "InfrastructureError" || verdict == "Outdated") {
         return SolidColorBrush{dark ? Windows::UI::Color{255, 252, 225, 0} : Windows::UI::Color{255, 157, 93, 0}};
     }
-    if (verdict == "Cancelled") {
-        return SolidColorBrush{dark ? Windows::UI::Color{255, 170, 170, 170} : Windows::UI::Color{255, 100, 100, 100}};
+    if (verdict == "Running") {
+        return SolidColorBrush{dark ? Windows::UI::Color{255, 96, 205, 255} : Windows::UI::Color{255, 0, 95, 184}};
     }
-    return SolidColorBrush{dark ? Windows::UI::Color{255, 150, 150, 150} : Windows::UI::Color{255, 110, 110, 110}};
+    if (verdict == "Cancelled") {
+        return SolidColorBrush{dark ? Windows::UI::Color{255, 175, 175, 175} : Windows::UI::Color{255, 100, 100, 100}};
+    }
+    return SolidColorBrush{dark ? Windows::UI::Color{255, 180, 180, 180} : Windows::UI::Color{255, 95, 95, 95}};
 }
 
 SolidColorBrush MainWindow::VerdictBackgroundBrush(std::string_view verdict) {
     bool const dark = Root().ActualTheme() == ElementTheme::Dark;
     if (verdict == "AC" || verdict == "Accepted" || verdict == "Succeeded") {
-        return SolidColorBrush{dark ? Windows::UI::Color{56, 108, 203, 95} : Windows::UI::Color{32, 16, 124, 16}};
+        return SolidColorBrush{dark ? Windows::UI::Color{38, 108, 203, 95} : Windows::UI::Color{24, 15, 123, 15}};
     }
     if (verdict == "WA" || verdict == "CompilationError" || verdict == "Failed") {
-        return SolidColorBrush{dark ? Windows::UI::Color{56, 255, 100, 110} : Windows::UI::Color{32, 196, 43, 28}};
+        return SolidColorBrush{dark ? Windows::UI::Color{38, 255, 110, 120} : Windows::UI::Color{24, 196, 43, 28}};
     }
-    if (verdict == "TLE" || verdict == "RE" || verdict == "OLE" || verdict == "CheckerError" || verdict == "InfrastructureError") {
-        return SolidColorBrush{dark ? Windows::UI::Color{56, 252, 200, 0} : Windows::UI::Color{32, 202, 80, 16}};
+    if (verdict == "TLE" || verdict == "RE" || verdict == "OLE" || verdict == "CheckerError" || verdict == "InfrastructureError" || verdict == "Outdated") {
+        return SolidColorBrush{dark ? Windows::UI::Color{36, 252, 210, 0} : Windows::UI::Color{26, 202, 80, 16}};
     }
-    return SolidColorBrush{dark ? Windows::UI::Color{36, 255, 255, 255} : Windows::UI::Color{20, 0, 0, 0}};
+    if (verdict == "Running") {
+        return SolidColorBrush{dark ? Windows::UI::Color{38, 96, 205, 255} : Windows::UI::Color{24, 0, 95, 184}};
+    }
+    return SolidColorBrush{dark ? Windows::UI::Color{22, 255, 255, 255} : Windows::UI::Color{14, 0, 0, 0}};
+}
+
+SolidColorBrush MainWindow::VerdictBorderBrush(std::string_view verdict) {
+    bool const dark = Root().ActualTheme() == ElementTheme::Dark;
+    if (verdict == "AC" || verdict == "Accepted" || verdict == "Succeeded") {
+        return SolidColorBrush{dark ? Windows::UI::Color{102, 108, 203, 95} : Windows::UI::Color{78, 15, 123, 15}};
+    }
+    if (verdict == "WA" || verdict == "CompilationError" || verdict == "Failed") {
+        return SolidColorBrush{dark ? Windows::UI::Color{102, 255, 130, 140} : Windows::UI::Color{78, 196, 43, 28}};
+    }
+    if (verdict == "TLE" || verdict == "RE" || verdict == "OLE" || verdict == "CheckerError" || verdict == "InfrastructureError" || verdict == "Outdated") {
+        return SolidColorBrush{dark ? Windows::UI::Color{96, 252, 210, 0} : Windows::UI::Color{78, 178, 96, 0}};
+    }
+    if (verdict == "Running") {
+        return SolidColorBrush{dark ? Windows::UI::Color{102, 96, 205, 255} : Windows::UI::Color{78, 0, 95, 184}};
+    }
+    return SolidColorBrush{dark ? Windows::UI::Color{48, 255, 255, 255} : Windows::UI::Color{36, 0, 0, 0}};
 }
 
 void MainWindow::CopyTextToClipboard(hstring const& text) {
@@ -223,6 +252,7 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     // Header row: Collapse Chevron + CheckBox + Sample #N + Verdict Pill + Elapsed + Icon Actions
     Grid header_row;
+    header_row.MinHeight(26);
     ColumnDefinition hc0, hc1;
     hc0.Width(GridLength{1, GridUnitType::Star});
     hc1.Width(GridLength{0, GridUnitType::Auto});
@@ -247,6 +277,9 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
 
     CheckBox enabled_box;
     enabled_box.MinWidth(0);
+    enabled_box.MinHeight(0);
+    enabled_box.Width(20);
+    enabled_box.Height(20);
     enabled_box.Padding(Thickness{0});
     enabled_box.VerticalAlignment(VerticalAlignment::Center);
     ToolTipService::SetToolTip(enabled_box, box_value(strings_.get(L"TestEnabled")));
@@ -258,22 +291,45 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     title.VerticalAlignment(VerticalAlignment::Center);
 
     Border verdict_badge;
+    verdict_badge.Height(20);
+    verdict_badge.MinWidth(42);
     verdict_badge.CornerRadius(CornerRadius{10});
-    verdict_badge.Padding(Thickness{8, 2, 8, 2});
+    verdict_badge.BorderThickness(Thickness{1});
+    verdict_badge.Padding(Thickness{8, 0, 8, 0});
+    verdict_badge.VerticalAlignment(VerticalAlignment::Center);
+    verdict_badge.HorizontalAlignment(HorizontalAlignment::Left);
     verdict_badge.Background(VerdictBackgroundBrush("NotRun"));
+    verdict_badge.BorderBrush(VerdictBorderBrush("NotRun"));
     BrushTransition vb_bg_t;
     vb_bg_t.Duration(std::chrono::milliseconds(200));
     verdict_badge.BackgroundTransition(vb_bg_t);
+    StackPanel verdict_row;
+    verdict_row.Orientation(Orientation::Horizontal);
+    verdict_row.Spacing(5);
+    verdict_row.VerticalAlignment(VerticalAlignment::Center);
+    verdict_row.HorizontalAlignment(HorizontalAlignment::Center);
+    Shapes::Ellipse verdict_dot;
+    verdict_dot.Width(5);
+    verdict_dot.Height(5);
+    verdict_dot.VerticalAlignment(VerticalAlignment::Center);
+    verdict_dot.Fill(VerdictBrush("NotRun"));
     TextBlock verdict_text;
     verdict_text.FontSize(11);
     verdict_text.FontWeight(Microsoft::UI::Text::FontWeights::SemiBold());
+    verdict_text.VerticalAlignment(VerticalAlignment::Center);
+    verdict_text.LineHeight(14);
+    verdict_text.LineStackingStrategy(LineStackingStrategy::BlockLineHeight);
+    verdict_text.Margin(Thickness{0, 0, 0, 1});
     verdict_text.Text(strings_.get(L"VerdictNotRun"));
     verdict_text.Foreground(VerdictBrush("NotRun"));
-    verdict_badge.Child(verdict_text);
+    verdict_row.Children().Append(verdict_dot);
+    verdict_row.Children().Append(verdict_text);
+    verdict_badge.Child(verdict_row);
 
     TextBlock elapsed_text;
     elapsed_text.FontSize(11);
-    elapsed_text.Opacity(0.72);
+    elapsed_text.Foreground(lookup_brush(L"TextFillColorSecondaryBrush"));
+    elapsed_text.Margin(Thickness{2, 0, 0, 0});
     elapsed_text.VerticalAlignment(VerticalAlignment::Center);
 
     left_hdr.Children().Append(collapse_btn);
@@ -386,7 +442,11 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     exp_actions.VerticalAlignment(VerticalAlignment::Center);
     CheckBox has_expected_box;
     has_expected_box.MinWidth(0);
+    has_expected_box.MinHeight(0);
+    has_expected_box.Width(20);
+    has_expected_box.Height(20);
     has_expected_box.Padding(Thickness{0});
+    has_expected_box.VerticalAlignment(VerticalAlignment::Center);
     ToolTipService::SetToolTip(has_expected_box, box_value(strings_.get(L"CompareExpectedTip")));
     set_checked(has_expected_box, test->has_expected_value);
     auto copy_exp_btn = make_compact_icon_button(L"\xE8C8", copy_tip, 20);
@@ -430,6 +490,7 @@ void MainWindow::AddTest(std::shared_ptr<Document> const& document, std::optiona
     test->title = title;
     test->enabled = enabled_box;
     test->verdict_badge = verdict_badge;
+    test->verdict_dot = verdict_dot;
     test->verdict_text = verdict_text;
     test->elapsed_text = elapsed_text;
     test->copy_output = copy_out_btn;
@@ -711,19 +772,27 @@ void MainWindow::RenderCompilerBanner(std::shared_ptr<Document> const& document)
         return;
     }
     document->compiler_expander.Visibility(Visibility::Visible);
-    document->compiler_accent_bar.Background(VerdictBrush(output.build_outcome));
+    auto const outcome_fg = VerdictBrush(output.build_outcome);
+    if (document->compiler_badge) {
+        document->compiler_badge.Background(VerdictBackgroundBrush(output.build_outcome));
+        document->compiler_badge.BorderBrush(VerdictBorderBrush(output.build_outcome));
+    }
+    if (document->compiler_dot) document->compiler_dot.Fill(outcome_fg);
 
-    std::wstring header;
+    std::wstring badge_label;
+    std::wstring meta_label;
     if (output.build_outcome == "Succeeded") {
-        header = UiStrings::format(strings_.get(L"CompiledBannerFormat"), {std::to_wstring(output.build_elapsed_ms)});
+        badge_label = std::wstring{strings_.get(L"RunCompiledState")};
+        meta_label = UiStrings::format(strings_.get(L"SampleElapsedFormat"), {std::to_wstring(output.build_elapsed_ms)});
     } else {
         auto const build_label = runner_configuration_.build_labels.find(output.build_outcome);
-        auto const build_text = build_label == runner_configuration_.build_labels.end()
-            ? strings_.get(L"RunUnknown") : strings_.get(to_hstring(build_label->second));
-        header = std::wstring{strings_.get(L"CompilerOutputTitle")} + L" — " + std::wstring{build_text};
+        badge_label = std::wstring{build_label == runner_configuration_.build_labels.end()
+            ? strings_.get(L"RunUnknown") : strings_.get(to_hstring(build_label->second))};
+        meta_label = std::wstring{strings_.get(L"CompilerOutputTitle")};
     }
-    document->compiler_header.Text(hstring{header});
-    document->compiler_header.Foreground(VerdictBrush(output.build_outcome));
+    document->compiler_header.Text(hstring{badge_label});
+    document->compiler_header.Foreground(outcome_fg);
+    if (document->compiler_meta) document->compiler_meta.Text(hstring{meta_label});
 
     std::wstring body;
     if (!output.error.empty()) body += std::wstring{to_hstring(output.error)};
@@ -754,6 +823,7 @@ void MainWindow::UpdateSummaryBadge(std::shared_ptr<Document> const& document) {
     bool const stale = !document->run_active && document->result && !IsResultCurrent(document);
 
     if (document->run_active) {
+        badge_verdict = "Running";
         auto const state = runner_configuration_.state_labels.find(document->run_state);
         badge_text = std::wstring{state == runner_configuration_.state_labels.end()
             ? strings_.get(L"RunUnknown") : strings_.get(to_hstring(state->second))};
@@ -793,11 +863,16 @@ void MainWindow::UpdateSummaryBadge(std::shared_ptr<Document> const& document) {
         badge_text = std::to_wstring(enabled_count) + L"/" + std::to_wstring(document->tests.size());
     }
 
+    auto const fg = VerdictBrush(badge_verdict);
+    auto const bg = VerdictBackgroundBrush(badge_verdict);
+    auto const border = VerdictBorderBrush(badge_verdict);
+
     if (document->tab_badge && document->tab_badge_text) {
         if (document->run_active || document->result) {
             document->tab_badge.Visibility(Visibility::Visible);
-            document->tab_badge.Background(VerdictBackgroundBrush(badge_verdict));
-            document->tab_badge_text.Foreground(VerdictBrush(badge_verdict));
+            document->tab_badge.Background(bg);
+            document->tab_badge.BorderBrush(border);
+            document->tab_badge_text.Foreground(fg);
             document->tab_badge_text.Text(hstring{badge_text});
         } else {
             document->tab_badge.Visibility(Visibility::Collapsed);
@@ -805,9 +880,17 @@ void MainWindow::UpdateSummaryBadge(std::shared_ptr<Document> const& document) {
     }
 
     if (CurrentDocument() == document) {
-        SummaryBadge().Background(VerdictBackgroundBrush(badge_verdict));
-        SummaryBadgeText().Foreground(VerdictBrush(badge_verdict));
+        SummaryBadge().Background(bg);
+        SummaryBadge().BorderBrush(border);
+        SummaryDot().Fill(fg);
+        SummaryDot().Visibility(document->run_active ? Visibility::Collapsed : Visibility::Visible);
+        SummaryBadgeText().Foreground(fg);
         SummaryBadgeText().Text(hstring{badge_text});
+        auto const outdated_fg = VerdictBrush("Outdated");
+        OutdatedBadge().Background(VerdictBackgroundBrush("Outdated"));
+        OutdatedBadge().BorderBrush(VerdictBorderBrush("Outdated"));
+        OutdatedDot().Fill(outdated_fg);
+        OutdatedBadgeText().Foreground(outdated_fg);
         OutdatedBadge().Visibility(stale ? Visibility::Visible : Visibility::Collapsed);
     }
 }
@@ -821,9 +904,12 @@ void MainWindow::RenderResult(std::shared_ptr<Document> const& document) {
         const auto result = std::find_if(output.tests.begin(), output.tests.end(),
             [&](auto const& value) { return value.id == test->id; });
         if (result == output.tests.end()) {
+            auto const neutral_fg = VerdictBrush("NotRun");
             test->stripe.Background(SolidColorBrush{Windows::UI::Color{0, 0, 0, 0}});
             test->verdict_badge.Background(VerdictBackgroundBrush("NotRun"));
-            test->verdict_text.Foreground(VerdictBrush("NotRun"));
+            test->verdict_badge.BorderBrush(VerdictBorderBrush("NotRun"));
+            if (test->verdict_dot) test->verdict_dot.Fill(neutral_fg);
+            test->verdict_text.Foreground(neutral_fg);
             test->verdict_text.Text(strings_.get(L"VerdictNotRun"));
             test->elapsed_text.Text(L"");
             test->output_box.Text(L"");
@@ -837,9 +923,12 @@ void MainWindow::RenderResult(std::shared_ptr<Document> const& document) {
         auto const label = runner_configuration_.verdict_labels.find(result->verdict);
         auto const verdict = label == runner_configuration_.verdict_labels.end()
             ? strings_.get(L"RunUnknown") : strings_.get(to_hstring(label->second));
-        test->stripe.Background(VerdictBrush(result->verdict));
+        auto const fg = VerdictBrush(result->verdict);
+        test->stripe.Background(fg);
         test->verdict_badge.Background(VerdictBackgroundBrush(result->verdict));
-        test->verdict_text.Foreground(VerdictBrush(result->verdict));
+        test->verdict_badge.BorderBrush(VerdictBorderBrush(result->verdict));
+        if (test->verdict_dot) test->verdict_dot.Fill(fg);
+        test->verdict_text.Foreground(fg);
         test->verdict_text.Text(verdict);
         test->elapsed_text.Text(hstring{UiStrings::format(strings_.get(L"SampleElapsedFormat"), {std::to_wstring(result->elapsed_ms)})});
         test->output_box.Text(RenderBytes(result->standard_output));
