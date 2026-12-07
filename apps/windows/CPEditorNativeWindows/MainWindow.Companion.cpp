@@ -205,9 +205,9 @@ void MainWindow::UpdateCompanionControls() {
 
     if (companion_listener_.running) {
         StatusCompanionText().Text(hstring{UiStrings::format(strings_.get(L"StatusBarCompanionActiveFormat"), {std::to_wstring(companion_listener_.port)})});
-        StatusCompanionBadge().Visibility(Visibility::Visible);
+        StatusCompanionText().Visibility(Visibility::Visible);
     } else {
-        StatusCompanionBadge().Visibility(Visibility::Collapsed);
+        StatusCompanionText().Visibility(Visibility::Collapsed);
     }
 
     auto const target_item = companion_filter_ == CompanionFilter::Pending ? CompanionFilterPendingItem()

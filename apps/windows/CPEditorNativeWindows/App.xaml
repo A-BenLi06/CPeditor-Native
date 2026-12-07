@@ -14,6 +14,11 @@
             <x:Double x:Key="TabViewItemMinWidth">110</x:Double>
             <Thickness x:Key="MenuBarItemButtonPadding">8,3,8,3</Thickness>
             <Thickness x:Key="MenuBarItemMargin">1,2,1,2</Thickness>
+            <Thickness x:Key="InspectorSectionPadding">12,8</Thickness>
+            <Style x:Key="InlineStatusTextStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
             <Style x:Key="SettingsCardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />

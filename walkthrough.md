@@ -1005,3 +1005,9 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
   - 在 `MainWindow::RenderResult` 中对 `result->verdict == "NotRun"` 的样例显式保持透明 `stripe` 与空耗时文本（不再在未运行状态展示灰色竖条与 `0 ms`）。
   - 在 `AddRestoredDocument` 中为 `c_out_text` 增加 `Padding(0, 0, 0, 14)`，使编译诊断文本与覆盖层横向滚动条留出安全间距。
 - 在目标平台 Windows 10 22H2 专业工作站版（`10.0.19045` / SKU `161` x64，VS 2026 Build Tools `v145` / Windows SDK `10.0.26100.0` / PowerShell `7.7.0`）先后执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch`，均退出 `0`：`CPEditorNativeWindows.vcxproj` 在 Debug 与 Release 下均为 **0 警告 0 错误**；`verification-report.json` 与 `build-result.json` 确认 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`；Release 包 `CPEditorNative.Windows.M0_0.1.2.0_x64__z382nevsts2ce`（`out\windows\x64\Release\layout`）重新激活运行新进程 `PID 63196`（相隔 3 秒两次查询均 `Responding: True`，加载 `125` 个模块，`Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。未改动版本号（`0.1.2`）及任何第三方子模块。
+
+## 2026-12-07T17:18:24.2136555+08:00 Windows 行内状态与测试面板对齐
+
+- 将标签页结果、测试摘要、编译结果、样例判定与 Companion 监听状态改为行内文字，共用 XAML 字号与垂直居中样式。移除胶囊边框、填色、重复圆点、固定行高与逐处微调的像素偏移，保留结果颜色、未保存标记与运行进度提示。
+- 工具栏与可滚动测试列表共用 XAML 边距资源，让操作按钮组和下方卡片的左右边缘对齐。
+- Windows 10 22H2 x64，PowerShell 7：Release 验证脚本通过，包括 17 项 Core 测试以及运行器、会话、Companion 测试与 WinUI 构建。现有窗口含未保存文档，本次未重新部署，未对新版窗口做实机目视验收。
