@@ -1,6 +1,6 @@
 # 实施状态与证据
 
-更新时间：2026-12-07T00:44:43.3283207+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
+更新时间：2026-12-13T22:08:08.3233262+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
 
 | 阶段 | 状态 | 当前证据与剩余工作 |
 | --- | --- | --- |
@@ -9,13 +9,17 @@
 | M1 可移植 Core | 进行中 | Qt-free C++20 领域、原生进程、文件事务、会话恢复、外部 checker、批量服务（含 `compile_only` / `run_only` 模式）、JobRegistry、Companion 纯解码器与 ABI 1 已实现；macOS（普通、Release、ASan/UBSan）与 Windows 10 22H2（Debug/Release x64）均通过 Core CTest **17/17**（将 MSVC Debug 检查迭代器下 `companion_api` 超时上调至 90s）与 CLI/桥接验证 |
 | M2–M4 原生功能链路/互操作 | 进行中 | macOS C ABI actor、原生测试面板、编译/运行分离、会话恢复、标签顺序持久化、协调保存与关闭、外部 checker、Companion 收件箱、MAX 精确恢复与跨标签结果归属已接入并核验。Windows 端多标签、committed 快照、C ABI Compile/Run/Cancel、artifact 复用、Output 先行测试区、外部 checker、原生设置、会话恢复及 Companion 收件箱/回环监听已接入并通过 `core-adapter-tests`、`session-tests`、`companion-tests`、`committed-text-tests` 与真机 Debug 启动；交互式窗口功能实测与 IME 闭环待执行 |
 | M5 高级服务 | 未完成 | 外部 checker 已接入 Core／C ABI／CLI、macOS 与 Windows 原生配置/诊断面板；LSP、格式化、终端、压力/交互判题和提交适配器尚未完成 |
-| M6 发布 | Windows `v0.1.2` 与 macOS `v0.1.1` 预览 | [Windows x64 预览](releases/v0.1.2.md)包含 MSIX 开发布局、微软框架和校验文件。[macOS arm64 预览](releases/v0.1.1.md)包含应用压缩包、校验文件与 6 张实机截图。正式签名分发与最低系统实机覆盖待完成。 |
+| M6 发布 | Windows `v0.1.3` 与 macOS `v0.1.1` 预览 | [Windows x64 预览](releases/v0.1.3.md)包含 MSIX 开发布局、微软框架和校验文件。[macOS arm64 预览](releases/v0.1.1.md)包含应用压缩包、校验文件与 6 张实机截图。正式签名分发与最低系统实机覆盖待完成。 |
 
 当前可运行的检查：在仓库根目录执行 `cmake --preset dev`、`cmake --build --preset dev` 和 `ctest --preset dev`；在 Windows PowerShell 7 执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64 -Deploy -Launch` 或 `-Configuration Release`。这些覆盖当前领域、真实进程与判题服务、并发生命周期、C ABI 及宿主构建与部署，不证明完整交互式 UI／IME／性能验收完成。准确请求格式见 [当前 Core API](core-api.md)。
 
 macOS 执行主机：macOS 27.0.1 arm64，Xcode 27.2，Swift 6.4.2，Apple Clang 21，CMake 4.4.3，Homebrew GCC 15.2.0_1（`/opt/homebrew/bin/g++-15`）。Windows 执行主机：Windows 10 22H2 专业工作站版（19045 / SKU 161 x64），PowerShell 7.7.0，VS 2026 Build Tools（18.6.3 / v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`），已在补齐 WinUI C++ 工具组件后完整通过 Debug 部署启动与 Release 构建；因命令运行环境位于隔离桌面 `WinSta0\exebox-*`，无法跨桌面截取 `WinSta0\Default` 交互窗口截图，交互界面、中文 IME 与高 DPI 验收仍需在交互桌面手动完成。
 
 ## 本轮可复核证据
+
+- **Windows 10 22H2 `v0.1.3` Windows x64 预览发布与实机安装验证**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
+  - **版本升级与打包验证**：将 `CMakeLists.txt`、`apps/macos/AppMetadata.plist`（`0.1.3` / `CFBundleVersion 4`）与 `Package.appxmanifest`（`0.1.3.0`）同步升级至 `0.1.3`，新增 [v0.1.3 发布说明](releases/v0.1.3.md) 并更新根 `README.md`。执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64` 退出 `0`（`automatedPassed: true`，Core 17/17 与 `bridgeTestsPassed`/`sessionTestsPassed`/`companionTestsPassed` 全 `True`，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**）。
+  - **产物封装与真机升级验收**：运行 `pwsh -File ./tools/windows/package-preview.ps1` 生成 `CPEditor-Native-v0.1.3-windows-x64.zip`（`35,954,100` 字节，内含 `57` 个文件，SHA-256 `b5369f7ef5a6c6fd7308aebfb14a977aa6948d1c80aa256dcbe8098fd932086b`）与 `SHA256SUMS.txt`；校验三项随包框架签名 `Valid` 与 `cpp-msvc.json` 无本机路径泄露后，于解压目录 `out/releases/v0.1.3/extracted-verify/` 执行 `Install.ps1` 将已注册应用从 `0.1.2.0` 升级至 `0.1.3.0` 并激活启动 `PID 17164`（`Responding: True`，`125` 模块，`0` 崩溃）。
 
 - **Windows 10 22H2 WinUI 3 全量四分量 `CornerRadius`/`Thickness` 初始化修复与状态徽章精修**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
   - **修复单参聚合初始化导致的不对称圆角与缺边**：将 C++/WinRT 中所有非零单参 `CornerRadius{r}`、`Thickness{t}` 改为完整四分量初始化（`{r, r, r, r}` / `{t, t, t, t}`），恢复标题栏标签页 `tab_badge`、`Expander` 头部 `c_badge`、样例 `verdict_badge`、样例卡片 `outer`、输入输出框 `shell`（列头顶角 `{5, 5, 0, 0}`）、`empty_card` / `empty_add_btn`、Companion 预览卡及 Settings `Expander` 的四周对称圆角与完整 1px 边框；全局扫描 `apps/windows` 确认不再存在非零单参初始化。

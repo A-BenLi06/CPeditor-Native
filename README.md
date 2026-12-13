@@ -1,13 +1,13 @@
 # CPEditor-Native
 
-[![Release v0.1.2](https://img.shields.io/badge/release-v0.1.2%20Pre--release-blue)](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.2)
+[![Release v0.1.3](https://img.shields.io/badge/release-v0.1.3%20Pre--release-blue)](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.3)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![macOS CI](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/macos.yml/badge.svg)](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/macos.yml)
 [![Windows CI](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml/badge.svg)](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml)
 
 **面向算法竞赛的原生桌面编辑器：** Windows 采用 **WinUI 3 + C++/WinRT**，macOS 采用 **SwiftUI + AppKit**，两端共享**不依赖 Qt 的 C++20 竞赛引擎（Core）**，通过版本化稳定 C ABI 协调编译、运行、判题、会话恢复与 Competitive Companion 导入。
 
-> **当前下载**：Windows x64 使用 [v0.1.2 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.2) 与 [Windows 安装说明](docs/releases/v0.1.2.md#下载与安装)。macOS Apple Silicon（arm64）使用 [v0.1.1 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)。
+> **当前下载**：Windows x64 使用 [v0.1.3 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.3) 与 [Windows 安装说明](docs/releases/v0.1.3.md#下载与安装)。macOS Apple Silicon（arm64）使用 [v0.1.1 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)。
 
 ---
 
@@ -74,7 +74,7 @@ brew install gcc
 | --- | --- | --- |
 | **共享 C++20 Core** | 已可独立构建并测试 | 不依赖 Qt 与 UI 框架；涵盖领域模型、文本比较、POSIX/Win32 子进程、外部 Checker、会话恢复、Companion 收件箱／回环 HTTP 与有界 C ABI 1；Release CTest **17/17** 通过 |
 | **macOS 原生应用** | **v0.1.1 预览可用** | SwiftUI + AppKit 双编辑器适配器；macOS 27.0.1 arm64 Release 测试 **18 套件 114/114** 通过（含 `bits/stdc++.h` 真实 G++ 编译运行与 CE Inspector 非空白像素回归）、严格签名通过、6 场景实机截图核验；macOS 26 / Intel / 系统中文 IME 候选窗待验 |
-| **Windows 原生应用** | **v0.1.2 x64 预览可用** | Windows 10 22H2 专业工作站版验证通过 Release x64 构建、Core 17/17 和原生桥接套件。支持分栏三视图、独立 Fluent 设置页、编译运行、外部 Checker、工具链发现与 Companion。预览包需要开发人员模式。 |
+| **Windows 原生应用** | **v0.1.3 x64 预览可用** | Windows 10 22H2 专业工作站版验证通过 Release x64 构建、Core 17/17 和原生桥接套件。支持分栏三视图、独立 Fluent 设置页、角标图标、统一行内状态与测试面板对齐。预览包需要开发人员模式。 |
 
 ```mermaid
 flowchart TB
@@ -164,6 +164,7 @@ pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64 -Deploy
 
 | 文档 | 内容 |
 | --- | --- |
+| [v0.1.3 发布说明](docs/releases/v0.1.3.md) | Windows x64 预览版变更、安装与验证范围 |
 | [v0.1.2 发布说明](docs/releases/v0.1.2.md) | Windows x64 预览版变更、安装与验证范围 |
 | [v0.1.1 发布说明](docs/releases/v0.1.1.md) | `v0.1.1` 预览版变更、CE 渲染修复、实机截图、校验值与已知边界 |
 | [v0.1.0 发布说明](docs/releases/v0.1.0.md) | `v0.1.0` 预览版构建、测试、实机截图、校验值与已知边界 |

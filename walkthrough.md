@@ -1011,3 +1011,11 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 将标签页结果、测试摘要、编译结果、样例判定与 Companion 监听状态改为行内文字，共用 XAML 字号与垂直居中样式。移除胶囊边框、填色、重复圆点、固定行高与逐处微调的像素偏移，保留结果颜色、未保存标记与运行进度提示。
 - 工具栏与可滚动测试列表共用 XAML 边距资源，让操作按钮组和下方卡片的左右边缘对齐。
 - Windows 10 22H2 x64，PowerShell 7：Release 验证脚本通过，包括 17 项 Core 测试以及运行器、会话、Companion 测试与 WinUI 构建。现有窗口含未保存文档，本次未重新部署，未对新版窗口做实机目视验收。
+
+
+## 2026-12-13T22:08:08.3233262+08:00 — v0.1.3 Windows x64 预览发布与实机安装验收
+
+- 按 `0.1.x` 版本规则将版本号由 `0.1.2` 递增至 `0.1.3`（更新 `CMakeLists.txt`、`apps/macos/AppMetadata.plist` 为 `0.1.3` / `CFBundleVersion 4`、`Package.appxmanifest` 为 `0.1.3.0`），编写 `docs/releases/v0.1.3.md`（收录自 `v0.1.2` 以来的 WinUI 3 角标图标、四分量 `CornerRadius`/`Thickness` 修复、行内状态与测试面板对齐以及 macOS 源码同步改动）并更新根目录 `README.md` 与 `docs/status.md`。
+- 在目标平台 Windows 10 22H2 专业工作站版（`10.0.19045` / SKU `161` x64，VS 2026 Build Tools `v145` / Windows SDK `10.0.26100.0` / PowerShell `7.7.1`）运行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64` 退出 `0`：`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**，`build-result.json` 与 `verification-report.json` 中 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`；内置 manifest 版本为 `0.1.3.0`。
+- 运行 `pwsh -File ./tools/windows/package-preview.ps1` 生成 `out/releases/v0.1.3/CPEditor-Native-v0.1.3-windows-x64.zip`（`35,954,100` 字节，`57` 个文件，SHA-256 为 `b5369f7ef5a6c6fd7308aebfb14a977aa6948d1c80aa256dcbe8098fd932086b`）与 `out/releases/v0.1.3/SHA256SUMS.txt`。
+- 在 `out/releases/v0.1.3/extracted-verify/` 完成全量实机安装核验：确认 `SHA256SUMS.txt` 匹配、`App/AppxManifest.xml` 为 `CPEditorNative.Windows.M0` `0.1.3.0` `x64`、`App/Toolchains/cpp-msvc.json` 与 `tools/windows/profiles/cpp-msvc.json` 一致，且 `Microsoft.VCLibs.140.00.appx`、`Microsoft.VCLibs.140.00.UWPDesktop.appx`、`Microsoft.WindowsAppRuntime.1.7.msix` 的 Authenticode 签名均为 `Valid`。从解压目录执行 `Install.ps1` 将已安装应用由 `0.1.2.0` 升级注册至 `0.1.3.0` 并激活启动 `PID 17164`（相隔 2 秒两次查询均 `Responding: True`，加载 `125` 个模块，`Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。本次未在 macOS 主机执行构建或打包，macOS 预览包仍沿用 `v0.1.1`。
