@@ -40,6 +40,8 @@ struct EditorAssist {
         char typed, std::string_view language_id, AssistConfig const& = {});
     [[nodiscard]] static std::optional<AssistEditPlan> plan_backspace(
         std::string_view before_caret, std::string_view after_caret, AssistConfig const& = {});
+    [[nodiscard]] static std::optional<AssistEditPlan> plan_backspace_unindent(
+        std::string_view line_before_caret, std::uint32_t indent_width);
     [[nodiscard]] static std::optional<AssistEditPlan> plan_newline(
         std::string_view line_before_caret, std::string_view after_caret,
         std::string_view eol, std::uint32_t indent_width);

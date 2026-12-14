@@ -24,6 +24,7 @@ WinUIEditAdapter::WinUIEditAdapter(winrt::WinUIEditor::CodeEditorControl const& 
     control_.ApplyDefaultsToDocument();
     editor_.CodePage(CP_UTF8);
     editor_.UseTabs(false);
+    editor_.BackSpaceUnIndents(true);
 }
 WinUIEditAdapter::~WinUIEditAdapter() { dispose(); }
 void WinUIEditAdapter::subscribe() {
@@ -63,7 +64,7 @@ std::string WinUIEditAdapter::read_range_utf8(std::int64_t start, std::int64_t e
 void WinUIEditAdapter::handle_preview_key_down(winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args) {
     pending_wrap_selection_.reset();
     pending_wrap_pos_ = -1;
-    if (!assist_enabled_ || replacing_ || assisting_ || !editor_ || !control_) return;
+    if (replacing_ || assisting_ || !editor_ || !control_) return;
     if (control_.IsCompositionActive() || editor_.ReadOnly()) return;
     if (key_down(winrt::Windows::System::VirtualKey::Control) ||
         key_down(winrt::Windows::System::VirtualKey::Menu) ||
@@ -74,6 +75,37 @@ void WinUIEditAdapter::handle_preview_key_down(winrt::Microsoft::UI::Xaml::Input
     bool const shift = key_down(winrt::Windows::System::VirtualKey::Shift);
     auto const sel_start = editor_.SelectionStart();
     auto const sel_end = editor_.SelectionEnd();
+
+    if (key == winrt::Windows::System::VirtualKey::Back && sel_start == sel_end && sel_start > 0) {
+        auto const line = editor_.LineFromPosition(sel_start);
+        auto const line_start = editor_.PositionFromLine(line);
+        auto const line_end = editor_.GetLineEndPosition(line);
+        auto const before = read_range_utf8(line_start, sel_start);
+        std::optional<AssistEditPlan> plan;
+        if (assist_enabled_) {
+            auto const after = read_range_utf8(sel_start, line_end);
+            plan = EditorAssist::plan_backspace(before, after, assist_config_);
+        }
+        if (!plan) {
+            plan = EditorAssist::plan_backspace_unindent(before, tab_width_);
+        }
+        if (plan) {
+            assisting_ = true;
+            try {
+                editor_.BeginUndoAction();
+                editor_.DeleteRange(sel_start - static_cast<std::int64_t>(plan->erase_before),
+                                    static_cast<std::int64_t>(plan->erase_before + plan->erase_after));
+                editor_.EndUndoAction();
+                args.Handled(true);
+            } catch (...) {
+                try { editor_.EndUndoAction(); } catch (...) {}
+            }
+            assisting_ = false;
+        }
+        return;
+    }
+
+    if (!assist_enabled_) return;
 
     if (key == winrt::Windows::System::VirtualKey::Tab) {
         auto const first_line = editor_.LineFromPosition(sel_start);
@@ -101,28 +133,6 @@ void WinUIEditAdapter::handle_preview_key_down(winrt::Microsoft::UI::Xaml::Input
             assisting_ = false;
         } else if (shift) {
             args.Handled(true);
-        }
-        return;
-    }
-
-    if (key == winrt::Windows::System::VirtualKey::Back && sel_start == sel_end && sel_start > 0) {
-        auto const line = editor_.LineFromPosition(sel_start);
-        auto const line_start = editor_.PositionFromLine(line);
-        auto const line_end = editor_.GetLineEndPosition(line);
-        auto const before = read_range_utf8(line_start, sel_start);
-        auto const after = read_range_utf8(sel_start, line_end);
-        if (auto plan = EditorAssist::plan_backspace(before, after, assist_config_)) {
-            assisting_ = true;
-            try {
-                editor_.BeginUndoAction();
-                editor_.DeleteRange(sel_start - static_cast<std::int64_t>(plan->erase_before),
-                                    static_cast<std::int64_t>(plan->erase_before + plan->erase_after));
-                editor_.EndUndoAction();
-                args.Handled(true);
-            } catch (...) {
-                try { editor_.EndUndoAction(); } catch (...) {}
-            }
-            assisting_ = false;
         }
         return;
     }
@@ -170,7 +180,7 @@ void WinUIEditAdapter::handle_preview_key_down(winrt::Microsoft::UI::Xaml::Input
 void WinUIEditAdapter::handle_char_added(winrt::WinUIEditor::CharAddedEventArgs const& args) {
     auto wrap_selection = std::exchange(pending_wrap_selection_, std::nullopt);
     auto wrap_pos = std::exchange(pending_wrap_pos_, -1);
-    if (!assist_enabled_ || replacing_ || assisting_ || !editor_ || !control_) return;
+    if (replacing_ || assisting_ || !editor_ || !control_) return;
     if (control_.IsCompositionActive() || editor_.ReadOnly()) return;
 
     auto const ch_int = args.Ch();
@@ -303,6 +313,7 @@ void WinUIEditAdapter::set_tab_width(std::uint32_t width) {
     editor_.TabWidth(static_cast<std::int32_t>(tab_width_));
     editor_.Indent(static_cast<std::int32_t>(tab_width_));
     editor_.UseTabs(false);
+    editor_.BackSpaceUnIndents(true);
 }
 void WinUIEditAdapter::set_word_wrap(bool enabled) {
     if (editor_) editor_.WrapMode(enabled ? winrt::WinUIEditor::Wrap::Word : winrt::WinUIEditor::Wrap::None);

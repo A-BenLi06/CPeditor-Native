@@ -1034,3 +1034,15 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - **验证状态**：
   - 本机（Windows 10 22H2 专业工作站版 `10.0.19045` / SKU `161` x64，VS 2026 Build Tools `v145` / Windows SDK `10.0.26100.0` / PowerShell `7.7.1`）依次执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`：`CPEditorNativeWindows.vcxproj` 在 Debug 与 Release 下均为 **0 警告 0 错误**，`build-result.json` 与 `verification-report.json` 中 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`；Release 包 `CPEditorNative.Windows.M0_0.1.3.0_x64__z382nevsts2ce`（`out\windows\x64\Release\layout`）已激活运行 `PID 26152`（相隔 3 秒两次查询均 `Responding: True`，加载 `125` 个模块，`Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。
   - 本机为 Windows 主机，未在本机执行 macOS 构建与测试；macOS 改动将在推送后由 GitHub Actions `macOS 原生验证`（`xcode-27`）验证。未改动版本号（保持 `0.1.3`）及任何子模块。
+
+
+## 2026-12-14T19:20:47.1405826+08:00 — Windows 编辑器默认 Backspace 整级删除软制表符
+
+- **问题与原因**：`WinUIEditAdapter` 启用了 `UseTabs(false)` 以 4 空格替代 `\t` 缩进，但未开启 `BackSpaceUnIndents(true)` 且 `EditorAssist` 仅在行尾/括号对场景接管 `Backspace`；结果在行首缩进处按 Backspace 时默认按单个空格退格（需要按 4 下才能删完一级缩进）。
+- **改动实现**：
+  - 在 `EditorAssist.h` / `EditorAssist.cpp` 新增 `EditorAssist::plan_backspace_unindent(line_before_caret, indent_width)`：当光标位于当前行前导空白内且光标前以空格结尾时，按当前 `tab_width`（如 4 或 2）计算需删除至上一制表位的空格数（余数非 0 则对齐删除余数个，整除则整级删除 `indent_width` 个；仅 1 格或光标前含非空白/制表符结尾时交回原生单字退格），避免误伤行中空格或已插入的代码。
+  - 在 `WinUIEditAdapter.cpp` 构造及 `set_tab_width()` 中显式开启 `editor_.BackSpaceUnIndents(true)`，并调整 `handle_preview_key_down()` 对 `VirtualKey::Back` 的路由顺序：有选区时走原生删除；无选区时若开启 `Pair` 先尝试 `plan_backspace`（空括号/引号配对删除），未命中则执行 `plan_backspace_unindent`（包含 `Pair` 关闭状态，且保持单步撤销 `BeginUndoAction`/`EndUndoAction` 与 IME 组合输入保护）。
+  - 在 `apps/windows/tests/CoreRunnerTests.cpp` 的 `editor_assist_tests()` 新增 9 组断言，覆盖 `4` 空格、`8` 空格、`6→4` 制表位对齐、`3` 空格、单空格回退、`\t` 后软缩进、裸 `\t`、行中空格不误删以及 `tab_width == 2` 等边界场景。
+- **验证与实机状态**：
+  - 在目标机 Windows 10 22H2 专业工作站版（`10.0.19045` / SKU `161` x64，VS 2026 Build Tools `v145` / Windows SDK `10.0.26100.0` / PowerShell `7.7.1`）先后执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`：`CPEditorNativeWindows.vcxproj` 在 Debug 与 Release 下均为 **0 警告 0 错误**，`build-result.json` 与 `verification-report.json` 中 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`。
+  - Release 包 `CPEditorNative.Windows.M0`（`0.1.3.0`，`out\windows\x64\Release\layout`）已部署激活并稳定运行 `PID 8460`（相隔 3 秒两次查询均 `Responding: True`，加载 `125` 个模块，`Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。未改动版本号（`0.1.3`）及任何第三方子模块。

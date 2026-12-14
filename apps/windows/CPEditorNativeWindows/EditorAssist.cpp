@@ -251,6 +251,23 @@ std::optional<AssistEditPlan> EditorAssist::plan_backspace(
     return std::nullopt;
 }
 
+std::optional<AssistEditPlan> EditorAssist::plan_backspace_unindent(
+    std::string_view line_before_caret, std::uint32_t indent_width) {
+    if (indent_width <= 1 || line_before_caret.empty() || line_before_caret.back() != ' ') return std::nullopt;
+    for (char const ch : line_before_caret) {
+        if (ch != ' ' && ch != '\t') return std::nullopt;
+    }
+    std::size_t trailing_spaces = 0;
+    for (std::size_t i = line_before_caret.size(); i > 0 && line_before_caret[i - 1] == ' '; --i) {
+        ++trailing_spaces;
+    }
+    std::size_t const width = indent_width;
+    std::size_t const rem = trailing_spaces % width;
+    std::size_t const remove = (rem == 0) ? width : rem;
+    if (remove <= 1) return std::nullopt;
+    return AssistEditPlan{remove, 0, {}, 0};
+}
+
 std::optional<AssistEditPlan> EditorAssist::plan_newline(
     std::string_view line_before_caret, std::string_view after_caret,
     std::string_view eol, std::uint32_t indent_width) {
