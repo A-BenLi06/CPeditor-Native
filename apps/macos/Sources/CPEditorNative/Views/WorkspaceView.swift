@@ -849,20 +849,23 @@ private struct DocumentTabItem: View {
                 .lineLimit(1)
 
             if let state = runState, !state.isTerminal {
-                ProgressView()
-                    .controlSize(.mini)
-                    .fixedSize()
+                let label = L10n.jobState(state)
+                if DocumentTabBarMetrics.showsCompactVerdictText(label: label, tabWidth: tabWidth) {
+                    InlineStatusText(label, tone: .running)
+                        .fixedSize()
+                } else {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .fixedSize()
+                        .help(label)
+                }
             } else if let result = runResult {
                 let descriptor = VerdictDescriptor.summary(for: result)
                 let resultIsCurrent = workspace.runner.resultIsCurrent(for: session)
                 if DocumentTabBarMetrics.showsCompactVerdictText(label: descriptor.label, tabWidth: tabWidth) {
-                    VerdictBadge(
-                        descriptor: descriptor,
-                        compact: true,
-                        dimmed: !resultIsCurrent
-                    )
-                    .fixedSize()
-                    .help(resultIsCurrent ? "" : L10n.string("run_result_outdated_help"))
+                    InlineStatusText(descriptor)
+                        .fixedSize()
+                        .help(resultIsCurrent ? "" : L10n.string("run_result_outdated_help"))
                 } else {
                     Image(systemName: descriptor.symbol)
                         .font(.system(size: 10, weight: .semibold))

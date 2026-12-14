@@ -1046,3 +1046,9 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - **验证与实机状态**：
   - 在目标机 Windows 10 22H2 专业工作站版（`10.0.19045` / SKU `161` x64，VS 2026 Build Tools `v145` / Windows SDK `10.0.26100.0` / PowerShell `7.7.1`）先后执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`：`CPEditorNativeWindows.vcxproj` 在 Debug 与 Release 下均为 **0 警告 0 错误**，`build-result.json` 与 `verification-report.json` 中 `automatedPassed`、`coreTestsPassed`、`bridgeTestsPassed`、`sessionTestsPassed`、`companionTestsPassed` 全为 `True`。
   - Release 包 `CPEditorNative.Windows.M0`（`0.1.3.0`，`out\windows\x64\Release\layout`）已部署激活并稳定运行 `PID 8460`（相隔 3 秒两次查询均 `Responding: True`，加载 `125` 个模块，`Application` 事件 `1000`/`1001` 崩溃记录为 `0`）。未改动版本号（`0.1.3`）及任何第三方子模块。
+
+## 2026-12-14T22:02:17+08:00 macOS 编译与运行状态样式
+
+- 参照 WinUI 3 的 InlineStatusTextStyle 和 VerdictBrush，标签页、运行摘要、编译输出和样例统一采用 12 点常规彩色文字，去掉状态胶囊。按浅色和深色外观切换颜色，过期状态单独标明。
+- 保留判题汇总优先级和标签页动效。窄标签页的长状态沿用图标或进度指示器，悬停显示文字。
+- macOS 新增状态配色分类测试，启用 GNU C++ 的 18 组 116 项测试通过。build_and_run.sh --verify 重建并启动成功。未在 Windows 运行或逐项对照截图。

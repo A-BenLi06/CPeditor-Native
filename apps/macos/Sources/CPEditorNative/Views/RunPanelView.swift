@@ -168,36 +168,22 @@ struct RunPanelView: View {
                 .fixedSize()
 
             if let state = currentState, !state.isTerminal {
-                RunStateBadge(state: state)
+                InlineStatusText(L10n.jobState(state), tone: .running)
             } else if let result = latestResult {
                 let descriptor = VerdictDescriptor.summary(for: result)
                 let passed = result.tests.reduce(0) { $0 + ($1.verdict == "AC" ? 1 : 0) }
-                VerdictBadge(descriptor: descriptor, compact: true, dimmed: resultIsStale)
+                InlineStatusText(descriptor)
                 if (result.buildOutcome == "Succeeded" || result.buildOutcome == "NotRequired") && !result.tests.isEmpty {
-                    Text("\(passed)/\(result.tests.count)")
-                        .font(.caption.monospacedDigit().weight(.medium))
-                        .foregroundStyle(.secondary)
+                    InlineStatusText("\(passed)/\(result.tests.count)", tone: descriptor.tone)
                 } else if result.buildOutcome == "Succeeded", result.tests.isEmpty, let build = result.build {
-                    Text(String(format: L10n.string("elapsed_format"), build.elapsedMS))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    InlineStatusText(String(format: L10n.string("elapsed_format"), build.elapsedMS), tone: descriptor.tone)
                 }
                 if resultIsStale {
-                    Text(L10n.string("outdated_short"))
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1.5)
-                        .background(Color.orange.opacity(0.12), in: Capsule())
+                    InlineStatusText(L10n.string("outdated_short"), tone: .warning)
                         .help(L10n.string("run_result_outdated_help"))
                 }
             } else {
-                Text("\(enabledTestCount)/\(session.testCases.count)")
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(.quaternary.opacity(0.6), in: Capsule())
+                InlineStatusText("\(enabledTestCount)/\(session.testCases.count)", tone: .neutral)
                     .help(String(format: L10n.string("tests_count_format"), enabledTestCount, session.testCases.count))
             }
 
@@ -496,12 +482,12 @@ private struct CompilerOutputBanner: View {
                         .frame(width: 12)
                     Image(systemName: buildSucceeded ? "terminal" : "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundStyle(buildSucceeded ? Color.secondary : Color.orange)
+                        .foregroundStyle(buildSucceeded ? Color.secondary : VerdictTone.error.color)
                     Text(L10n.string("compiler_output"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.primary)
                     if !buildSucceeded {
-                        VerdictBadge(verdict: "CE", compact: true)
+                        InlineStatusText(.forVerdict("CE"))
                     }
                     Spacer(minLength: 4)
                     Text(String(format: L10n.string("elapsed_format"), build.elapsedMS))
@@ -520,7 +506,7 @@ private struct CompilerOutputBanner: View {
         .padding(.leading, buildSucceeded ? 12 : 14)
         .padding(.trailing, 12)
         .padding(.vertical, 9)
-        .modifier(InspectorCardChrome(accentColor: buildSucceeded ? nil : .orange))
+        .modifier(InspectorCardChrome(accentColor: buildSucceeded ? nil : VerdictTone.error.color))
         .onChange(of: buildSucceeded) { _, succeeded in
             if !succeeded {
                 isExpanded = true
@@ -604,7 +590,7 @@ private struct TestCaseSectionView: View {
                 .disabled(!canEdit)
 
                 if let matchingResult {
-                    VerdictBadge(verdict: matchingResult.verdict, compact: true, dimmed: resultIsStale)
+                    InlineStatusText(.forVerdict(matchingResult.verdict))
                     Text(String(format: L10n.string("elapsed_format"), matchingResult.process.elapsedMS))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -862,7 +848,7 @@ private struct RemovedTestResultRow: View {
         let descriptor = VerdictDescriptor.forVerdict(test.verdict)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                VerdictBadge(descriptor: descriptor, compact: true)
+                InlineStatusText(descriptor)
                 Text(test.testcaseID)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)

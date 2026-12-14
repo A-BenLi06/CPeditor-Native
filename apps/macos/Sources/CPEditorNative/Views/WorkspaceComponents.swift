@@ -3,21 +3,25 @@ import SwiftUI
 import NativeCoreBridge
 
 enum VerdictTone: Sendable {
-    case passed
-    case wrong
-    case warning
-    case error
-    case checker
-    case neutral
+    case passed, error, warning, running, cancelled, neutral
 
+    // Match WinUI MainWindow::VerdictBrush in both appearances.
     var color: Color {
+        let rgb: (light: Int, dark: Int)
         switch self {
-        case .passed: return .green
-        case .wrong, .error: return .red
-        case .warning: return .orange
-        case .checker: return .purple
-        case .neutral: return .secondary
+        case .passed: rgb = (0x0F7B0F, 0x6CCB5F)
+        case .error: rgb = (0xC42B1C, 0xFF99A4)
+        case .warning: rgb = (0x9D5D00, 0xFCE100)
+        case .running: rgb = (0x005FB8, 0x60CDFF)
+        case .cancelled: rgb = (0x646464, 0xAFAFAF)
+        case .neutral: rgb = (0x5F5F5F, 0xB4B4B4)
         }
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let value = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? rgb.dark : rgb.light
+            return NSColor(srgbRed: CGFloat(value >> 16) / 255,
+                           green: CGFloat((value >> 8) & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        })
     }
 }
 
@@ -31,19 +35,19 @@ struct VerdictDescriptor: Sendable {
         case "AC", "Accepted":
             return Self(label: verdict, symbol: "checkmark.circle.fill", tone: .passed)
         case "WA", "WrongAnswer":
-            return Self(label: verdict, symbol: "xmark.circle.fill", tone: .wrong)
+            return Self(label: verdict, symbol: "xmark.circle.fill", tone: .error)
         case "TLE":
             return Self(label: verdict, symbol: "clock.badge.exclamationmark", tone: .warning)
         case "OLE":
             return Self(label: verdict, symbol: "doc.badge.ellipsis", tone: .warning)
         case "RE":
-            return Self(label: verdict, symbol: "exclamationmark.octagon.fill", tone: .error)
+            return Self(label: verdict, symbol: "exclamationmark.octagon.fill", tone: .warning)
         case "CE":
-            return Self(label: L10n.string("verdict_ce"), symbol: "hammer.fill", tone: .warning)
-        case "CheckerError":
-            return Self(label: verdict, symbol: "wrench.and.screwdriver.fill", tone: .checker)
+            return Self(label: L10n.string("verdict_ce"), symbol: "hammer.fill", tone: .error)
+        case "CheckerError", "InfrastructureError":
+            return Self(label: verdict, symbol: "wrench.and.screwdriver.fill", tone: .warning)
         case "Cancelled":
-            return Self(label: verdict, symbol: "slash.circle", tone: .neutral)
+            return Self(label: verdict, symbol: "slash.circle", tone: .cancelled)
         case "Unchecked":
             return Self(label: verdict, symbol: "minus.circle", tone: .neutral)
         default:
@@ -75,89 +79,24 @@ struct VerdictDescriptor: Sendable {
     }
 }
 
-struct VerdictBadge: View {
-    let descriptor: VerdictDescriptor
-    var compact = false
-    var dimmed = false
-    var prominentSelection = false
+struct InlineStatusText: View {
+    let label: String
+    let tone: VerdictTone
 
-    init(verdict: String, compact: Bool = false, dimmed: Bool = false, prominentSelection: Bool = false) {
-        self.descriptor = .forVerdict(verdict)
-        self.compact = compact
-        self.dimmed = dimmed
-        self.prominentSelection = prominentSelection
+    init(_ label: String, tone: VerdictTone) {
+        self.label = label
+        self.tone = tone
     }
 
-    init(descriptor: VerdictDescriptor, compact: Bool = false, dimmed: Bool = false, prominentSelection: Bool = false) {
-        self.descriptor = descriptor
-        self.compact = compact
-        self.dimmed = dimmed
-        self.prominentSelection = prominentSelection
+    init(_ descriptor: VerdictDescriptor) {
+        self.init(descriptor.label, tone: descriptor.tone)
     }
 
     var body: some View {
-        let foreground: Color = prominentSelection ? .white : descriptor.tone.color
-        let background: Color = prominentSelection
-            ? .white.opacity(dimmed ? 0.14 : 0.24)
-            : descriptor.tone.color.opacity(dimmed ? 0.08 : 0.14)
-        let border: Color = prominentSelection
-            ? .white.opacity(dimmed ? 0.25 : 0.45)
-            : descriptor.tone.color.opacity(dimmed ? 0.18 : 0.32)
-
-        HStack(spacing: compact ? 3 : 4) {
-            if !compact {
-                Image(systemName: descriptor.symbol)
-                    .font(.caption2.weight(.semibold))
-            }
-            Text(descriptor.label)
-                .font((compact ? Font.caption2 : Font.caption).weight(.semibold))
-                .lineLimit(1)
-        }
-        .foregroundStyle(foreground)
-        .padding(.horizontal, compact ? 5 : 7)
-        .padding(.vertical, compact ? 1.5 : 3)
-        .background(background, in: Capsule())
-        .overlay(Capsule().strokeBorder(border, lineWidth: 1))
-        .opacity(dimmed ? 0.72 : 1)
-    }
-}
-
-struct RunStateBadge: View {
-    let state: JobState?
-
-    private var isActive: Bool {
-        guard let state else { return false }
-        return !state.isTerminal
-    }
-
-    private var tint: Color {
-        guard let state else { return .secondary }
-        switch state {
-        case .queued, .building, .running, .checking: return .accentColor
-        case .completed: return .secondary
-        case .cancelled: return .orange
-        case .failed: return .red
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if isActive {
-                ProgressView()
-                    .controlSize(.mini)
-            } else {
-                Circle()
-                    .fill(tint.opacity(state == nil ? 0.45 : 0.8))
-                    .frame(width: 6, height: 6)
-            }
-            Text(L10n.jobState(state))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(isActive ? .primary : .secondary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(.quaternary.opacity(0.5), in: Capsule())
+        Text(label)
+            .font(.system(size: 12))
+            .foregroundStyle(tone.color)
+            .lineLimit(1)
     }
 }
 

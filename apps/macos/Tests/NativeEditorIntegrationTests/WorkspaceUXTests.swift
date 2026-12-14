@@ -27,6 +27,18 @@ import NativeCoreBridge
         return nil
     }
 
+    @Test func inlineStatusUsesWinUIVerdictTones() {
+        #expect(VerdictDescriptor.forVerdict("AC").tone == .passed)
+        for verdict in ["CE", "WA"] {
+            #expect(VerdictDescriptor.forVerdict(verdict).tone == .error)
+        }
+        for verdict in ["RE", "TLE", "OLE", "CheckerError", "InfrastructureError"] {
+            #expect(VerdictDescriptor.forVerdict(verdict).tone == .warning)
+        }
+        #expect(VerdictDescriptor.forVerdict("Cancelled").tone == .cancelled)
+        #expect(VerdictDescriptor.forVerdict("Unchecked").tone == .neutral)
+    }
+
     @Test func titlesAndSubtitlesReflectCompanionMetadataAndHideInternalEditorNames() async throws {
         _ = NSApplication.shared
         let directory = try folder()
