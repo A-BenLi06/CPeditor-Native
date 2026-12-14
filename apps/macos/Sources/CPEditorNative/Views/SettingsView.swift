@@ -47,7 +47,7 @@ struct SettingsView: View {
                 runSettings
             }
         }
-        .frame(width: 580, height: 340)
+        .frame(width: 580, height: 368)
         .onChange(of: runner.configurationDraft?.id, initial: true) {
             if runner.configurationDraft != nil { page = .run }
         }
@@ -108,8 +108,21 @@ struct SettingsView: View {
         return Form {
             Section(L10n.string("toolchain")) {
                 if runner.profiles.isEmpty {
+                    LabeledContent(L10n.string("settings_default_toolchain"), value: L10n.string("settings_no_toolchain"))
                     LabeledContent(L10n.string("settings_toolchain_profile"), value: L10n.string("settings_no_toolchain"))
                 } else {
+                    Picker(L10n.string("settings_default_toolchain"), selection: Binding(
+                        get: { runner.defaultProfileID },
+                        set: { workspace.selectDefaultToolchain($0) }
+                    )) {
+                        if runner.defaultProfile == nil {
+                            Text(L10n.string("settings_no_toolchain")).tag(runner.defaultProfileID)
+                        }
+                        ForEach(runner.profiles) { profile in
+                            Text(profile.displayName).tag(profile.id)
+                        }
+                    }
+
                     Picker(L10n.string("settings_toolchain_profile"), selection: Binding(
                         get: { runner.selectedProfileID },
                         set: { workspace.selectToolchain($0) }

@@ -3,6 +3,8 @@
 #include "RunnerConfiguration.h"
 #include "SessionWorker.h"
 #include "cpn/session.hpp"
+#include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -37,6 +39,7 @@ struct WorkspaceUiPreferences {
     bool word_wrap{false};
     bool auto_pair{true};
     std::uint32_t tab_width{4};
+    std::map<std::string, std::string> default_toolchains;
     std::optional<CheckerSettings> checker;
     [[nodiscard]] bool operator==(WorkspaceUiPreferences const&) const noexcept = default;
 };

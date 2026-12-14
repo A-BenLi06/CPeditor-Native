@@ -313,6 +313,7 @@
 "settings_appearance_system" = "System";
 "settings_appearance_light" = "Light";
 "settings_appearance_dark" = "Dark";
+"settings_default_toolchain" = "Default Compiler";
 "settings_toolchain_profile" = "Active Profile";
 "settings_no_toolchain" = "None";
 "settings_judging" = "Judging";

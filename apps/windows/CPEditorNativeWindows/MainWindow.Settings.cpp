@@ -157,6 +157,13 @@ ToolchainChoice const* MainWindow::FindToolchain(std::string const& id) const {
     return nullptr;
 }
 
+std::string MainWindow::DefaultToolchainForLanguage(std::string const& language) const {
+    if (auto const it = ui_preferences_.default_toolchains.find(language); it != ui_preferences_.default_toolchains.end()) {
+        if (FindToolchain(it->second) != nullptr) return it->second;
+    }
+    return runner_configuration_.default_toolchain(language);
+}
+
 cpn::windows::ToolchainProbeResult const* MainWindow::FindProbe(std::string const& id) const {
     for (auto const& p : toolchain_probes_) {
         if (p.id == id) return &p;
@@ -641,7 +648,42 @@ void MainWindow::ShowSettingsPage(SettingsPage page) {
     append_settings_action(tc_panel, tc_feedback, tc_apply_btn);
     auto const toolchain_options = settings_expander(label(L"SettingsToolchainConfiguration"),
         label(L"SettingsToolchainConfigurationDescription"), L"\xE90F", tc_panel);
-    auto const toolchains = settings_section(label(L"SettingsTabToolchains"), toolchain_options);
+
+    auto const default_lang = to_string(hstring{configuration_.default_profile});
+    std::vector<std::string> default_tc_ids;
+    ComboBox default_tc_picker;
+    AutomationProperties::SetName(default_tc_picker, label(L"SettingsDefaultToolchainLabel"));
+    for (auto const& c : runner_configuration_.toolchains) {
+        if (c.profile.is_object() && c.profile.value("language_id", std::string{}) == default_lang) {
+            ComboBoxItem item;
+            item.Content(box_value(strings_.get(to_hstring(c.label_resource))));
+            default_tc_picker.Items().Append(item);
+            default_tc_ids.push_back(c.id);
+        }
+    }
+    default_tc_picker.SelectionChanged([weak, default_lang, default_tc_ids](IInspectable const& sender, auto const&) {
+        if (auto self = weak.get(); self && self->SettingsEditable()) {
+            auto const idx = static_cast<std::size_t>(sender.as<ComboBox>().SelectedIndex());
+            if (idx >= default_tc_ids.size()) return;
+            auto const& next = default_tc_ids[idx];
+            if (self->DefaultToolchainForLanguage(default_lang) != next) {
+                self->ui_preferences_.default_toolchains[default_lang] = next;
+                auto const fallback = to_string(hstring{self->configuration_.fallback_profile});
+                if (!fallback.empty() && fallback != default_lang) {
+                    self->ui_preferences_.default_toolchains[fallback] = next;
+                }
+                self->ScheduleRecoverySave();
+            }
+        }
+    });
+    auto const default_toolchain_row = settings_row(label(L"SettingsDefaultToolchainLabel"),
+        label(L"SettingsDefaultToolchainDescription"), L"\xE756", default_tc_picker);
+
+    StackPanel toolchain_rows;
+    toolchain_rows.Spacing(4);
+    toolchain_rows.Children().Append(default_toolchain_row);
+    toolchain_rows.Children().Append(toolchain_options);
+    auto const toolchains = settings_section(label(L"SettingsTabToolchains"), toolchain_rows);
 
     append_settings_action(chk_panel, chk_feedback, chk_apply_btn);
     auto const checker_options = settings_expander(label(L"SettingsCheckerConfiguration"),
@@ -720,11 +762,11 @@ void MainWindow::ShowSettingsPage(SettingsPage page) {
 
     std::array const text_fields{tc_build_exe, tc_build_args, tc_run_exe, tc_run_args, tc_json_box,
         chk_exe, chk_args, chk_accept, chk_wa, chk_json_box};
-    std::array<Control, 13> const editable_controls{theme_picker, tab_width_picker, wrap_switch, assist_switch,
-        tc_build_timeout, tc_run_timeout, tc_inherit_env, rescan_btn, tc_apply_btn,
+    std::array<Control, 14> const editable_controls{theme_picker, tab_width_picker, wrap_switch, assist_switch,
+        default_tc_picker, tc_build_timeout, tc_run_timeout, tc_inherit_env, rescan_btn, tc_apply_btn,
         chk_enable_switch, chk_timeout, chk_inherit, chk_apply_btn};
     refresh_settings_ = [this, read_only, recovery_path_box, theme_picker, wrap_switch, assist_switch,
-        tab_width_picker, tab_widths, chk_enable_switch, refresh_probe, tc_picker, text_fields, editable_controls,
+        tab_width_picker, tab_widths, default_tc_picker, default_tc_ids, default_lang, chk_enable_switch, refresh_probe, tc_picker, text_fields, editable_controls,
         previous_editable = std::optional<bool>{}]() mutable {
         auto const editable = SettingsEditable();
         if (previous_editable != editable) {
@@ -746,6 +788,11 @@ void MainWindow::ShowSettingsPage(SettingsPage page) {
         auto const match = std::find(tab_widths.begin(), tab_widths.end(), ui_preferences_.tab_width);
         auto const tab_index = match == tab_widths.end() ? -1 : static_cast<std::int32_t>(match - tab_widths.begin());
         if (tab_width_picker.SelectedIndex() != tab_index) tab_width_picker.SelectedIndex(tab_index);
+        auto const default_tc = DefaultToolchainForLanguage(default_lang);
+        auto const default_tc_it = std::find(default_tc_ids.begin(), default_tc_ids.end(), default_tc);
+        auto const default_tc_idx = default_tc_it == default_tc_ids.end() ? -1
+            : static_cast<std::int32_t>(default_tc_it - default_tc_ids.begin());
+        if (default_tc_picker.SelectedIndex() != default_tc_idx) default_tc_picker.SelectedIndex(default_tc_idx);
         hstring const recovery_path{recovery_paths_.recovery_file.wstring()};
         if (recovery_path_box.Text() != recovery_path) recovery_path_box.Text(recovery_path);
         refresh_probe(tc_picker);

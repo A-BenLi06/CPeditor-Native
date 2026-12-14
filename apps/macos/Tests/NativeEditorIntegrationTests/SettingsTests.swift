@@ -171,9 +171,60 @@ import NativeEditorModel
         #expect(workspace.canChangeLayout)
         workspace.selectToolchain(alternate.id)
         #expect(workspace.runner.selectedProfileID == initialProfile)
+        let initialDefault = workspace.runner.defaultProfileID
+        workspace.selectDefaultToolchain(alternate.id)
+        #expect(workspace.runner.defaultProfileID == initialDefault)
         #expect(throws: DocumentError.revisionExhausted) {
             try workspace.applyRunnerConfiguration(draft, jsonText: checkerJSON)
         }
         #expect(workspace.runner.externalChecker == nil)
+    }
+
+    @Test func defaultToolchainDefaultsToGCCAndPersistsAcrossRecovery() async throws {
+        _ = NSApplication.shared
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("workspace.json")
+        let workspace = Workspace(recoveryURL: file)
+        await workspace.bootstrap()
+        let gccID = RawIdentifier("macos-gcc-cpp17")
+        let first = try #require(workspace.activeSession)
+        #expect(workspace.runner.defaultProfileID == gccID)
+        #expect(first.toolchainProfileID == gccID)
+
+        let alternate = try #require(workspace.runner.profiles.first { $0.id != gccID })
+        workspace.selectDefaultToolchain(alternate.id)
+        #expect(workspace.runner.defaultProfileID == alternate.id)
+        #expect(first.toolchainProfileID == gccID)
+
+        let second = try #require(workspace.createDocument())
+        #expect(second.toolchainProfileID == alternate.id)
+        #expect(workspace.runner.selectedProfileID == alternate.id)
+        let defaults = try workspace.companionDefaults(source: "", configuration: try #require(workspace.recovery).configuration)
+        #expect(defaults.toolchainProfileID == alternate.id)
+
+        #expect(await workspace.recovery?.flush() == true)
+        await workspace.recovery?.shutdown()
+        await workspace.runner.shutdown()
+        workspace.sessions.forEach { $0.dispose() }
+
+        let reopened = Workspace(recoveryURL: file)
+        await reopened.bootstrap()
+        #expect(reopened.runner.defaultProfileID == alternate.id)
+        #expect(reopened.sessions.first { $0.document.id == first.document.id }?.toolchainProfileID == gccID)
+        #expect(reopened.sessions.first { $0.document.id == second.document.id }?.toolchainProfileID == alternate.id)
+        let third = try #require(reopened.createDocument())
+        #expect(third.toolchainProfileID == alternate.id)
+
+        let legacy = WorkspaceNativePreferences(profiles: reopened.runner.profiles, selectedProfileID: alternate.id,
+            comparison: .trailing, newEditor: .codeEditorView, wrapText: false, showMinimap: false)
+        let legacyRecovered = try reopened.runner.recoverToolchains(legacy.profiles, selected: legacy.selectedProfileID,
+            defaultProfileID: legacy.defaultProfileID)
+        #expect(legacyRecovered.defaultProfileID == gccID)
+
+        await reopened.recovery?.shutdown()
+        await reopened.runner.shutdown()
+        reopened.sessions.forEach { $0.dispose() }
     }
 }

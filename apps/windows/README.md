@@ -4,7 +4,7 @@
 
 工具栏提供新建、打开和保存。编辑器独占或 Companion 打开时，工具栏提供快速运行命令。窗口较窄时，命令可从工具栏的溢出菜单访问。C++ 的「仅运行」在当前工具链存在已编译产物后启用。解释型工具链使用「运行」（`Ctrl+R`）。Edit 菜单的剪切、复制、粘贴与全选作用于当前源码，样例输入框继续使用原生编辑快捷键。Run 菜单可直接管理当前文档的样例，也可打开 Checker 设置。Tools 菜单提供工具链设置、重新扫描和 Companion 操作，工具链缺失提示直达工具链设置。
 
-主要目标平台为 **Windows 10 22H2 专业工作站版（19045 / SKU 161 x64）**。本轮已在该目标机使用 VS 2026 Build Tools（v145 / SDK `10.0.26100.0`）与 PowerShell 7.7.1 实机通过 Release x64（`0.1.3.0`）全量构建与自动化验证，并通过预览包 `CPEditor-Native-v0.1.3-windows-x64.zip` 解压后 `Install.ps1` 从 `0.1.2.0` 升级注册与启动验证（`automatedPassed: true`、`coreTestsPassed: true`、`bridgeTestsPassed: true`、`sessionTestsPassed: true`、`companionTestsPassed: true`、`CPEditorNativeWindows.vcxproj` 0 警告 0 错误，`PID 17164` 加载 `125` 个模块且 0 崩溃稳定驻留）。因代理命令环境位于独立桌面 `WinSta0\exebox-*`，无法跨桌面截取交互桌面 `WinSta0\Default` 的窗口画面，交互界面视觉、系统中文输入法、高 DPI、大文件及远程桌面行为仍须在交互桌面手工复核（不自动勾选未执行的 `manualScenarios`）。
+主要目标平台为 **Windows 10 22H2 专业工作站版（19045 / SKU 161 x64）**。本轮已在该目标机使用 VS 2026 Build Tools（v145 / SDK `10.0.26100.0`）与 PowerShell 7.7.1 实机通过 Debug x64 全套自动化验证与 Release x64（`0.1.3.0`）全量构建、MSIX layout 部署与激活启动（`automatedPassed: true`、`coreTestsPassed: true`、`bridgeTestsPassed: true`、`sessionTestsPassed: true`、`companionTestsPassed: true`、`deploymentCompleted: true`、`activationRequested: true`、`CPEditorNativeWindows.vcxproj` 0 警告 0 错误，`PID 26152` 加载 `125` 个模块且 0 崩溃稳定驻留），同步在 Settings 的 Toolchains 分组提供默认 C++ 编译器选择并预设为 G++（`cpp-gcc-windows`）。因代理命令环境位于独立桌面 `WinSta0\exebox-*`，无法跨桌面截取交互桌面 `WinSta0\Default` 的窗口画面，交互界面视觉、系统中文输入法、高 DPI、大文件及远程桌面行为仍须在交互桌面手工复核（不自动勾选未执行的 `manualScenarios`）。
 
 通过工具栏齿轮、Tools → Settings 或 `Ctrl+,` 打开 Settings 页面。外观、编辑器、工具链、Checker 和恢复配置使用同一滚动页面，常用设置行保留一致的高度、边距和控件对齐。Toolchains 和 Checker 可展开 Visual／JSON 表单。对应的菜单项和工具链警告会展开并滚动到设置分组。使用 Back to workspace 回到原标签与分栏。
 

@@ -14,11 +14,16 @@
     "maximumRetainedOutputBytes": 67108864
   },
   "defaultToolchains": {
-    "cpp": "cpp-msvc",
-    "plain": "cpp-msvc",
+    "cpp": "cpp-gcc-windows",
+    "plain": "cpp-gcc-windows",
     "python": "python-windows"
   },
   "toolchains": [
+    {
+      "id": "cpp-gcc-windows",
+      "file": "cpp-gcc-windows.json",
+      "labelResource": "ToolchainGCC"
+    },
     {
       "id": "cpp-msvc",
       "file": "cpp-msvc.json",
@@ -28,11 +33,6 @@
       "id": "cpp-clang-windows",
       "file": "cpp-clang-windows.json",
       "labelResource": "ToolchainClang"
-    },
-    {
-      "id": "cpp-gcc-windows",
-      "file": "cpp-gcc-windows.json",
-      "labelResource": "ToolchainGCC"
     },
     {
       "id": "python-windows",

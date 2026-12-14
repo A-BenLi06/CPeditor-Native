@@ -47,8 +47,12 @@ struct WorkspaceConfiguration: Decodable {
     }
     var selection: RawIdentifier? {
         didSet {
-            if persistence.canMutate, let id = activeSession?.toolchainProfileID, runner.profiles.contains(where: { $0.id == id }) {
+            guard persistence.canMutate, let active = activeSession else { return }
+            if let id = active.toolchainProfileID, runner.profiles.contains(where: { $0.id == id }) {
                 runner.selectedProfileID = id
+            } else if active.toolchainProfileID == nil,
+                      runner.profiles.contains(where: { $0.id == runner.defaultProfileID }) {
+                runner.selectedProfileID = runner.defaultProfileID
             }
         }
     }
@@ -171,6 +175,11 @@ struct WorkspaceConfiguration: Decodable {
         bindToolchainToActiveDocument(id)
     }
 
+    func selectDefaultToolchain(_ id: RawIdentifier) {
+        guard canConfigureRunner, runner.profiles.contains(where: { $0.id == id }) else { return }
+        runner.defaultProfileID = id
+    }
+
     private func bindToolchainToActiveDocument(_ id: RawIdentifier) {
         if let session = activeSession, session.canMutatePersistence {
             session.toolchainProfileID = id
@@ -199,7 +208,8 @@ struct WorkspaceConfiguration: Decodable {
         guard !isClosing, !isShutDown, !runner.isRunning else { throw RunnerConfigurationBusy() }
         try runner.applyProfile(profile) { profiles, selected in
             let preferences = WorkspaceNativePreferences(profiles: profiles, selectedProfileID: selected,
-                comparison: runner.comparison, newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
+                defaultProfileID: runner.defaultProfileID, comparison: runner.comparison,
+                newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
             guard try JSONEncoder().encode(preferences).count <= SessionLimits.maximumPreferenceBytes else {
                 throw ToolchainPreferenceCapacityError()
             }
@@ -377,6 +387,9 @@ struct WorkspaceConfiguration: Decodable {
         do {
             let document = SourceDocument(text: text, editorKind: editor ?? newEditor, languageID: profile.id, saved: text.isEmpty)
             let session = try NativeEditorSession(document: document, profile: profile)
+            if let defaultToolchain = runner.defaultProfile, defaultToolchain.languageID == profile.id {
+                session.toolchainProfileID = defaultToolchain.id
+            }
             sessions.append(session); selection = document.id
             AppTelemetry.documents.info("Created document with editor \(document.editorKind.rawValue, privacy: .public)")
             return session
@@ -414,6 +427,9 @@ struct WorkspaceConfiguration: Decodable {
             let point = SourceSavePoint(revision: 0, sourceDigest: SourceDigest.sha256(Data(contents.text.utf8)), diskDigest: contents.diskDigest)
             let document = SourceDocument(text: contents.text, url: url, editorKind: newEditor, languageID: profile.id, savePoint: point)
             let session = try NativeEditorSession(document: document, profile: profile)
+            if let defaultToolchain = runner.defaultProfile, defaultToolchain.languageID == profile.id {
+                session.toolchainProfileID = defaultToolchain.id
+            }
             sessions.append(session); selection = document.id
             AppTelemetry.documents.info("Opened document with editor \(document.editorKind.rawValue, privacy: .public)")
         } catch { errorMessage = L10n.describe(error) }
@@ -623,7 +639,8 @@ struct WorkspaceConfiguration: Decodable {
     private func liveSessionRecord(revision: UInt64, configuration recoveryConfig: RecoveryConfiguration) throws -> WorkspaceSessionRecord {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         let native = WorkspaceNativePreferences(profiles: runner.profiles, selectedProfileID: runner.selectedProfileID,
-            comparison: runner.comparison, newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
+            defaultProfileID: runner.defaultProfileID, comparison: runner.comparison,
+            newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
         let own = NativePreferences(namespaceID: recoveryConfig.workspaceNamespace, schemaVersion: 1,
             objectJSON: String(decoding: try encoder.encode(native), as: UTF8.self))
         let included = sessions
@@ -673,7 +690,7 @@ struct WorkspaceConfiguration: Decodable {
         let checkerPrefs = try (opaqueChecker ? nil : ownChecker.first).map { try JSONDecoder().decode(CheckerNativePreferences.self, from: Data($0.objectJSON.utf8)) }
         let checker = try checkerPrefs?.configurationJSON.map { try runner.validateChecker($0) }
         guard checkerPrefs?.enabled != true || checker != nil else { throw CheckerConfigurationError("checker_error_required_configuration") }
-        let recoveredToolchains = try native.map { try runner.recoverToolchains($0.profiles, selected: $0.selectedProfileID) }
+        let recoveredToolchains = try native.map { try runner.recoverToolchains($0.profiles, selected: $0.selectedProfileID, defaultProfileID: $0.defaultProfileID) }
         var constructed: [NativeEditorSession] = []
         do {
             for record in candidate.documents {
@@ -702,7 +719,10 @@ struct WorkspaceConfiguration: Decodable {
         preferenceNotice = notices.isEmpty ? nil : notices.joined(separator: " ")
         runner.restoreChecker(checker, enabled: checkerPrefs?.enabled ?? false, opaque: opaqueChecker)
         if let native, let recoveredToolchains {
-            runner.profiles = recoveredToolchains.profiles; runner.selectedProfileID = recoveredToolchains.selected; runner.comparison = native.comparison
+            runner.profiles = recoveredToolchains.profiles
+            runner.defaultProfileID = recoveredToolchains.defaultProfileID
+            runner.selectedProfileID = recoveredToolchains.selected
+            runner.comparison = native.comparison
             newEditor = native.newEditor; wrapText = native.wrapText; showMinimap = native.showMinimap
         }
         sessions = constructed; selection = candidate.selectedDocumentID
@@ -741,11 +761,11 @@ struct WorkspaceConfiguration: Decodable {
     }
 
     func companionDefaults(source: String, configuration: RecoveryConfiguration) throws -> CompanionDefaults {
-        guard let language = runner.selectedProfile?.languageID else { throw WireError.invalidProfile }
+        guard let profile = runner.defaultProfile ?? runner.selectedProfile else { throw WireError.invalidProfile }
         let preferences = DocumentNativePreferences(editor: newEditor, selectionLocation: 0, selectionLength: 0)
         let own = NativePreferences(namespaceID: configuration.documentNamespace, schemaVersion: 1,
             objectJSON: String(decoding: try JSONEncoder().encode(preferences), as: UTF8.self))
-        return CompanionDefaults(sourceText: source, languageID: language, toolchainProfileID: runner.selectedProfileID, documentPreferences: [own])
+        return CompanionDefaults(sourceText: source, languageID: profile.languageID, toolchainProfileID: profile.id, documentPreferences: [own])
     }
 
     func companionStoragePreference(namespace: String) throws -> CompanionStorageBinding? {

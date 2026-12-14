@@ -755,7 +755,7 @@ void MainWindow::AddDocument(std::filesystem::path path, cpn::windows::LoadedDoc
     record.source_text = std::move(loaded.utf8);
     const auto profile = path.empty() ? configuration_.default_profile : configuration_.for_path(path).id;
     record.language_id = to_string(hstring{profile});
-    record.toolchain_profile_id = runner_configuration_.default_toolchain(*record.language_id);
+    record.toolchain_profile_id = DefaultToolchainForLanguage(*record.language_id);
     if (!path.empty()) {
         record.original_path = std::move(path);
         record.save_point = cpn::DocumentSavePoint{record.revision, cpn::sha256(record.source_text), std::move(disk_digest)};
@@ -814,7 +814,7 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     document->test_panel = StackPanel{};
     document->path = record.original_path.value_or(std::filesystem::path{});
     document->profile = std::wstring{to_hstring(record.language_id.value_or(to_string(hstring{configuration_.default_profile})))};
-    document->toolchain = record.toolchain_profile_id.value_or(runner_configuration_.default_toolchain(to_string(hstring{document->profile})));
+    document->toolchain = record.toolchain_profile_id.value_or(DefaultToolchainForLanguage(to_string(hstring{document->profile})));
     document->comparison = prefs.comparison; document->utf8_bom = prefs.utf8_bom;
     document->test_revision = prefs.test_revision; document->restore_preferences = prefs;
     document->preserved_preferences = record.editor_preferences; document->save_point = record.save_point;
@@ -1113,7 +1113,7 @@ void MainWindow::Profile_SelectionChanged(IInspectable const&, SelectionChangedE
     auto document = CurrentDocument(); const auto index = Profiles().SelectedIndex();
     if (selecting_document_ || !document || index < 0 || !TestsMutable(document)) return;
     document->profile = configuration_.profiles.at(static_cast<std::size_t>(index)).id;
-    document->toolchain = runner_configuration_.default_toolchain(to_string(hstring{document->profile}));
+    document->toolchain = DefaultToolchainForLanguage(to_string(hstring{document->profile}));
     if (document->adapter) {
         document->adapter->set_language(configuration_.by_id(document->profile).highlighting_language);
         document->adapter->set_language_id(to_string(hstring{document->profile}));

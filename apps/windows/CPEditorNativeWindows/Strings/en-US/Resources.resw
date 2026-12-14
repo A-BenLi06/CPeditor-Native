@@ -746,4 +746,6 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="TopRunOnlyTip"><value>Run without compiling (Ctrl+Shift+R)</value></data>
   <data xml:space="preserve" name="TopRunInterpretedTip"><value>Run (Ctrl+R)</value></data>
   <data xml:space="preserve" name="SettingsTabChecker"><value>Checker</value></data>
+  <data xml:space="preserve" name="SettingsDefaultToolchainLabel"><value>Default C++ compiler</value></data>
+  <data xml:space="preserve" name="SettingsDefaultToolchainDescription"><value>Used for new C++ documents and Competitive Companion imports.</value></data>
 </root>

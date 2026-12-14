@@ -274,6 +274,7 @@ private:
     void RescanToolchains();
     void RebuildToolchainComboBox();
     [[nodiscard]] cpn::windows::ToolchainChoice const* FindToolchain(std::string const& id) const;
+    [[nodiscard]] std::string DefaultToolchainForLanguage(std::string const& language) const;
     [[nodiscard]] cpn::windows::ToolchainProbeResult const* FindProbe(std::string const& id) const;
     [[nodiscard]] std::filesystem::path ManagedArtifactPath(std::shared_ptr<Document> const&, std::string const& artifact_name) const;
     void CleanupDocumentArtifacts(std::string const& document_id) const noexcept;

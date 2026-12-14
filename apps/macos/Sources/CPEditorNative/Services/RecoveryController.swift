@@ -34,10 +34,22 @@ struct RecoveryConfiguration: Decodable, Sendable {
 struct WorkspaceNativePreferences: Codable {
     let profiles: [ToolchainProfile]
     let selectedProfileID: RawIdentifier
+    let defaultProfileID: RawIdentifier?
     let comparison: ComparisonPolicy
     let newEditor: EditorKind
     let wrapText: Bool
     let showMinimap: Bool
+
+    init(profiles: [ToolchainProfile], selectedProfileID: RawIdentifier, defaultProfileID: RawIdentifier? = nil,
+         comparison: ComparisonPolicy, newEditor: EditorKind, wrapText: Bool, showMinimap: Bool) {
+        self.profiles = profiles
+        self.selectedProfileID = selectedProfileID
+        self.defaultProfileID = defaultProfileID
+        self.comparison = comparison
+        self.newEditor = newEditor
+        self.wrapText = wrapText
+        self.showMinimap = showMinimap
+    }
 }
 struct DocumentNativePreferences: Codable {
     let editor: EditorKind

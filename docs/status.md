@@ -1,6 +1,6 @@
 # 实施状态与证据
 
-更新时间：2026-12-13T22:08:08.3233262+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
+更新时间：2026-12-14T18:38:57.1272050+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
 
 | 阶段 | 状态 | 当前证据与剩余工作 |
 | --- | --- | --- |
@@ -16,6 +16,11 @@
 macOS 执行主机：macOS 27.0.1 arm64，Xcode 27.2，Swift 6.4.2，Apple Clang 21，CMake 4.4.3，Homebrew GCC 15.2.0_1（`/opt/homebrew/bin/g++-15`）。Windows 执行主机：Windows 10 22H2 专业工作站版（19045 / SKU 161 x64），PowerShell 7.7.0，VS 2026 Build Tools（18.6.3 / v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`），已在补齐 WinUI C++ 工具组件后完整通过 Debug 部署启动与 Release 构建；因命令运行环境位于隔离桌面 `WinSta0\exebox-*`，无法跨桌面截取 `WinSta0\Default` 交互窗口截图，交互界面、中文 IME 与高 DPI 验收仍需在交互桌面手动完成。
 
 ## 本轮可复核证据
+
+- **双平台「默认编译器」配置与 G++ 出厂默认值（Windows 实机通过，macOS 待 GitHub Actions `macOS 原生验证`）**：
+  - **Windows（WinUI 3）**：将 [runner-settings.json](../apps/windows/CPEditorNativeWindows/runner-settings.json) 中的 `cpp` 与 `plain` 默认工具链设为 G++（`cpp-gcc-windows`，并置于可选列表首位）；在 `WorkspaceUiPreferences` 新增 `default_toolchains` 持久化映射（`RecoveryModel::prepare` / `workspace_preferences` 与 `SessionTests` 往返及越界校验），在 Settings 的 `Toolchains` 分组顶部新增 `Default C++ compiler` 下拉框，并将新建文档、恢复兜底、切换语言与 Companion 导入统一接入 `DefaultToolchainForLanguage()`。
+  - **macOS（SwiftUI）**：保持出厂默认 `macos-gcc-cpp17`（GNU G++），在 `RunController` 新增独立可观测且可随 `WorkspaceNativePreferences.defaultProfileID` 恢复的 `defaultProfileID`（向后兼容旧版无此字段的恢复文件），于 Settings 的 `Toolchain` 分组新增 `Default Compiler` 选择器，并将 `createDocument`、`open`、空档案切换与 `companionDefaults` 绑定至该默认编译器（新增 `SettingsTests.defaultToolchainDefaultsToGCCAndPersistsAcrossRecovery` 回归用例）。
+  - **Windows 实机验证**：在 `Windows 10.0.19045` SKU `161` x64 主机依次执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64` 与 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64 -Deploy -Launch` 均退出 `0`（`automatedPassed: true`，`coreTestsPassed`/`bridgeTestsPassed`/`sessionTestsPassed`/`companionTestsPassed` 全 `True`，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**）；Release 包 `CPEditorNative.Windows.M0_0.1.3.0_x64__z382nevsts2ce` 部署激活 `PID 26152`（`Responding: True`，`125` 模块，`0` 崩溃）。macOS 编译与 Swift 测试留待推送后由 GitHub Actions `macOS 原生验证`（`xcode-27`）执行验证。
 
 - **Windows 10 22H2 `v0.1.3` Windows x64 预览发布与实机安装验证**：在 `Windows 10.0.19045` SKU `161` x64 主机完成：
   - **版本升级与打包验证**：将 `CMakeLists.txt`、`apps/macos/AppMetadata.plist`（`0.1.3` / `CFBundleVersion 4`）与 `Package.appxmanifest`（`0.1.3.0`）同步升级至 `0.1.3`，新增 [v0.1.3 发布说明](releases/v0.1.3.md) 并更新根 `README.md`。执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Release -Platform x64` 退出 `0`（`automatedPassed: true`，Core 17/17 与 `bridgeTestsPassed`/`sessionTestsPassed`/`companionTestsPassed` 全 `True`，`CPEditorNativeWindows.vcxproj` **0 警告 0 错误**）。

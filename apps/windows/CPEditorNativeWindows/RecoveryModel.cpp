@@ -130,7 +130,7 @@ PreparedRecovery RecoveryModel::prepare(cpn::WorkspaceSession session, RecoveryC
     PreparedRecovery result;
     result.workspace_opaque = known_future(session.editor_preferences, config.workspace_namespace);
     if (auto prefs = take_known(session.editor_preferences, config.workspace_namespace)) {
-        fields(*prefs, {"toolchains", "theme", "word_wrap", "auto_pair", "tab_width", "checker"});
+        fields(*prefs, {"toolchains", "theme", "word_wrap", "auto_pair", "tab_width", "checker", "default_toolchains"});
         if (!prefs->at("toolchains").is_array() || prefs->at("toolchains").empty()) throw std::invalid_argument("Restored toolchain catalog is empty.");
         std::vector<ToolchainChoice> choices; std::set<std::string> ids;
         for (auto const& entry : prefs->at("toolchains")) {
@@ -162,6 +162,18 @@ PreparedRecovery RecoveryModel::prepare(cpn::WorkspaceSession session, RecoveryC
             cs.json_text = text(checker.at("json"));
             (void)CheckerModel::validate_json(cs.json_text);
             result.ui_preferences.checker = std::move(cs);
+        }
+        if (prefs->contains("default_toolchains") && !prefs->at("default_toolchains").is_null()) {
+            auto const& map_json = prefs->at("default_toolchains");
+            if (!map_json.is_object()) throw std::invalid_argument("Restored default toolchains preference must be an object.");
+            for (auto const& [lang, tc_val] : map_json.items()) {
+                if (lang.empty() || std::find(profiles.begin(), profiles.end(), lang) == profiles.end())
+                    throw std::invalid_argument("Restored default toolchain refers to an unknown language.");
+                auto tc_id = text(tc_val);
+                if (!ids.contains(tc_id))
+                    throw std::invalid_argument("Restored default toolchain refers to an absent toolchain.");
+                result.ui_preferences.default_toolchains.emplace(lang, std::move(tc_id));
+            }
         }
     }
     auto const& choices = result.toolchains ? *result.toolchains : defaults.toolchains;
@@ -220,6 +232,11 @@ cpn::NativeEditorPreferences RecoveryModel::workspace_preferences(
     };
     if (ui.checker) {
         payload["checker"] = Json{{"enabled", ui.checker->enabled}, {"json", ui.checker->json_text}};
+    }
+    if (!ui.default_toolchains.empty()) {
+        Json tc_map = Json::object();
+        for (auto const& [lang, tc_id] : ui.default_toolchains) tc_map[lang] = tc_id;
+        payload["default_toolchains"] = std::move(tc_map);
     }
     return {ns, 1, payload.dump()};
 }

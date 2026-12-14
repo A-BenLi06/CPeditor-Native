@@ -367,7 +367,7 @@ IAsyncAction MainWindow::ApplyCompanionAsync(cpn::CompanionInboxItem item) {
     auto prior_receipt = cpn::find_import_application_receipt(*base, inbox_id, item.import_id);
     if (!operation && !prior_receipt) throw hresult_error{E_BOUNDS, strings_.get(L"CompanionRevisionUnavailable")};
     cpn::ImportDocumentDefaults defaults; defaults.source_text = companion_configuration_.source_template;
-    defaults.language_id = to_string(hstring{configuration_.default_profile}); defaults.toolchain_profile_id = runner_configuration_.default_toolchain(*defaults.language_id);
+    defaults.language_id = to_string(hstring{configuration_.default_profile}); defaults.toolchain_profile_id = DefaultToolchainForLanguage(*defaults.language_id);
     cpn::windows::DocumentPreferences prefs; prefs.comparison = runner_configuration_.default_comparison;
     defaults.document_preferences.push_back(cpn::windows::RecoveryModel::document_preferences(prefs, recovery_configuration_.document_namespace));
     auto binding = *companion_binding_; auto config = companion_configuration_; auto recovery = recovery_configuration_; auto runner_defaults = runner_configuration_; auto worker = companion_worker_;

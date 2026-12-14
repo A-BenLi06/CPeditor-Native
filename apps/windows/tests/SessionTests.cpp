@@ -164,6 +164,27 @@ void model(RecoveryConfiguration const& config) {
     auto roundtrip = RecoveryModel::prepare(candidate, config, settings, {"cpp"}, "cpp");
     expect(roundtrip.ui_preferences == ui, "Workspace UI preferences failed to round trip.");
 
+    auto two_settings = settings;
+    ToolchainChoice alt_choice = two_settings.toolchains[0];
+    alt_choice.id = "fixture-alt";
+    alt_choice.profile["id"] = alt_choice.id;
+    two_settings.toolchains.push_back(alt_choice);
+    expect(legacy.ui_preferences.default_toolchains.empty(), "Legacy workspace preferences did not leave default toolchains empty.");
+    auto ui_tc = ui;
+    ui_tc.default_toolchains = {{"cpp", "fixture-alt"}};
+    (void)RecoveryModel::merge_preferences(candidate.editor_preferences, RecoveryModel::workspace_preferences(two_settings.toolchains, ui_tc, config.workspace_namespace));
+    auto tc_roundtrip = RecoveryModel::prepare(candidate, config, two_settings, {"cpp"}, "cpp");
+    expect(tc_roundtrip.ui_preferences == ui_tc, "Workspace default toolchains failed to round trip.");
+    (void)RecoveryModel::merge_preferences(candidate.editor_preferences,
+        cpn::NativeEditorPreferences{config.workspace_namespace, 1, Json{{"toolchains", Json::parse(RecoveryModel::workspace_preferences(two_settings.toolchains, config.workspace_namespace).object_json).at("toolchains")}, {"default_toolchains", "bad"}}.dump()});
+    rejects([&] { (void)RecoveryModel::prepare(candidate, config, two_settings, {"cpp"}, "cpp"); }, "Non-object default_toolchains preference was accepted.");
+    (void)RecoveryModel::merge_preferences(candidate.editor_preferences,
+        cpn::NativeEditorPreferences{config.workspace_namespace, 1, Json{{"toolchains", Json::parse(RecoveryModel::workspace_preferences(two_settings.toolchains, config.workspace_namespace).object_json).at("toolchains")}, {"default_toolchains", {{"unknown", "fixture"}}}}.dump()});
+    rejects([&] { (void)RecoveryModel::prepare(candidate, config, two_settings, {"cpp"}, "cpp"); }, "Unknown language in default_toolchains was accepted.");
+    (void)RecoveryModel::merge_preferences(candidate.editor_preferences,
+        cpn::NativeEditorPreferences{config.workspace_namespace, 1, Json{{"toolchains", Json::parse(RecoveryModel::workspace_preferences(two_settings.toolchains, config.workspace_namespace).object_json).at("toolchains")}, {"default_toolchains", {{"cpp", "absent"}}}}.dump()});
+    rejects([&] { (void)RecoveryModel::prepare(candidate, config, two_settings, {"cpp"}, "cpp"); }, "Absent toolchain in default_toolchains was accepted.");
+
     auto bad_ui = ui; bad_ui.theme = "neon";
     (void)RecoveryModel::merge_preferences(candidate.editor_preferences,
         cpn::NativeEditorPreferences{config.workspace_namespace, 1, Json{{"toolchains", Json::parse(RecoveryModel::workspace_preferences(settings.toolchains, config.workspace_namespace).object_json).at("toolchains")}, {"theme", "neon"}}.dump()});

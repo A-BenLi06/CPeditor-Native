@@ -391,6 +391,9 @@ int run_tests(std::vector<std::filesystem::path> const& arguments) {
             const std::string text{std::istreambuf_iterator<char>{file}, {}};
             const auto settings = RunnerConfiguration::parse(text);
             expect(settings.maximum_documents > 0 && !settings.toolchains.empty(), "Runner settings missing");
+            expect(settings.default_toolchain("cpp") == "cpp-gcc-windows" &&
+                settings.default_toolchain("plain") == "cpp-gcc-windows",
+                "Default compiler should default to G++ (cpp-gcc-windows)");
         }
         std::cout << "Core adapter tests passed: saved baseline, identity, raw bytes, release, failures, cancellation, callback rejection and concurrent close\n";
         return 0;

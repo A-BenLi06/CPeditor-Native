@@ -47,6 +47,7 @@ struct RunConfiguration: Decodable, Sendable {
     @ObservationIgnored private var discoveredCatalog: ToolchainDiscovery.Catalog?
     @ObservationIgnored private var unavailableProfiles: [ToolchainProfile] = []
     private var storedProfileID = RawIdentifier("")
+    private var storedDefaultProfileID = RawIdentifier("")
     private var storedComparison: ComparisonPolicy = .trailing
     private var storedCheckerEnabled = false
     var profiles: [ToolchainProfile] {
@@ -56,6 +57,10 @@ struct RunConfiguration: Decodable, Sendable {
     var selectedProfileID: RawIdentifier {
         get { storedProfileID }
         set { guard persistence.canMutate else { errorMessage = L10n.string("workspace_revision_frozen"); return }; storedProfileID = newValue }
+    }
+    var defaultProfileID: RawIdentifier {
+        get { storedDefaultProfileID }
+        set { guard persistence.canMutate else { errorMessage = L10n.string("workspace_revision_frozen"); return }; storedDefaultProfileID = newValue }
     }
     var comparison: ComparisonPolicy {
         get { storedComparison }
@@ -119,6 +124,7 @@ struct RunConfiguration: Decodable, Sendable {
     }
 
     var selectedProfile: ToolchainProfile? { profiles.first { $0.id == selectedProfileID } }
+    var defaultProfile: ToolchainProfile? { profiles.first { $0.id == defaultProfileID } }
     var canConfigureChecker: Bool { !checkerPreferencesAreOpaque && checkerPreferenceStorageAvailable }
     var retainedDocumentRunCount: Int { documentRuns.count }
     func result(for documentID: RawIdentifier) -> BatchResult? { documentRuns[documentID]?.result }
@@ -131,7 +137,7 @@ struct RunConfiguration: Decodable, Sendable {
         if let id = session.toolchainProfileID, let recorded = profiles.first(where: { $0.id == id }) {
             return recorded
         }
-        return selectedProfile
+        return selectedProfile ?? defaultProfile
     }
 
     func supportsCompile(for session: NativeEditorSession?) -> Bool {
@@ -246,8 +252,9 @@ struct RunConfiguration: Decodable, Sendable {
             unavailableProfiles = discovered.unavailable
             bundledProfiles += discovered.profiles
             profiles = bundledProfiles
+            defaultProfileID = RawIdentifier(config.defaultProfileID)
             selectedProfileID = RawIdentifier(config.defaultProfileID)
-            guard selectedProfile != nil else { throw WireError.invalidProfile }
+            guard selectedProfile != nil, defaultProfile != nil else { throw WireError.invalidProfile }
             coordinator = CoreCoordinator(pollingMilliseconds: config.pollingMilliseconds, drainEvents: config.drainEvents)
         } catch { errorMessage = L10n.describe(error) }
     }
@@ -507,10 +514,11 @@ struct RunConfiguration: Decodable, Sendable {
         selectedProfileID = profile.id
     }
 
-    func recoverToolchains(_ saved: [ToolchainProfile], selected: RawIdentifier) throws
-        -> (profiles: [ToolchainProfile], selected: RawIdentifier, repaired: Bool) {
+    func recoverToolchains(_ saved: [ToolchainProfile], selected: RawIdentifier, defaultProfileID savedDefault: RawIdentifier? = nil) throws
+        -> (profiles: [ToolchainProfile], selected: RawIdentifier, defaultProfileID: RawIdentifier, repaired: Bool) {
         guard !saved.isEmpty, Set(saved.map(\.id)).count == saved.count,
-              saved.contains(where: { $0.id == selected }) else { throw WireError.invalidProfile }
+              saved.contains(where: { $0.id == selected }),
+              savedDefault.map({ id in saved.contains(where: { $0.id == id }) }) ?? true else { throw WireError.invalidProfile }
         var repaired = false
         var recovered = saved.compactMap { profile in
             do {
@@ -540,7 +548,9 @@ struct RunConfiguration: Decodable, Sendable {
         guard let first = recovered.first else { throw WireError.invalidProfile }
         let fallbackID = RawIdentifier(configuration?.defaultProfileID ?? "")
         let preferred = recovered.first { $0.id == selected } ?? recovered.first { $0.id == fallbackID } ?? first
-        return (recovered, preferred.id, repaired)
+        let preferredDefault = savedDefault.flatMap { id in recovered.first { $0.id == id } }
+            ?? recovered.first { $0.id == fallbackID } ?? preferred
+        return (recovered, preferred.id, preferredDefault.id, repaired)
     }
 
     func loadProfile(apply: @escaping (ToolchainProfile) throws -> Void, onError: ((String) -> Void)? = nil) {
