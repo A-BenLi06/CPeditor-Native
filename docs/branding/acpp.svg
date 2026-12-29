@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 192" width="1024" height="768" role="img" aria-labelledby="title">
+  <title id="title">AC++</title>
+  <defs>
+    <mask id="accepted" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="192">
+      <rect width="256" height="192" fill="white"/>
+      <path d="M40 113 51 102 66 115 112 74H134L66 136Z" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#accepted)">
+    <path fill="#00A346" fill-rule="evenodd" d="M8 174 53 18H99L144 174H104L96 146H55L47 174ZM64 92H87L76 51Z"/>
+    <path fill="#005347" d="M242 62H209A47 47 0 1 0 209 130H242V150A82 82 0 1 1 242 42Z"/>
+  </g>
+  <path fill="#00A346" d="M158 71H174V88H191V104H174V121H158V104H141V88H158ZM215 71H231V88H248V104H231V121H215V104H198V88H215Z"/>
+</svg>
