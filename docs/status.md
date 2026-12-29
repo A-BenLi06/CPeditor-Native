@@ -1,6 +1,6 @@
 # 实施状态与证据
 
-更新时间：2026-12-14T18:38:57.1272050+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
+更新时间：2026-12-29T14:04:46.5193917+08:00。目标仍为完成设计与实施，以下仅是当前进度，不代表全部里程碑已经通过。
 
 | 阶段 | 状态 | 当前证据与剩余工作 |
 | --- | --- | --- |
@@ -9,13 +9,15 @@
 | M1 可移植 Core | 进行中 | Qt-free C++20 领域、原生进程、文件事务、会话恢复、外部 checker、批量服务（含 `compile_only` / `run_only` 模式）、JobRegistry、Companion 纯解码器与 ABI 1 已实现；macOS（普通、Release、ASan/UBSan）与 Windows 10 22H2（Debug/Release x64）均通过 Core CTest **17/17**（将 MSVC Debug 检查迭代器下 `companion_api` 超时上调至 90s）与 CLI/桥接验证 |
 | M2–M4 原生功能链路/互操作 | 进行中 | macOS C ABI actor、原生测试面板、编译/运行分离、会话恢复、标签顺序持久化、协调保存与关闭、外部 checker、Companion 收件箱、MAX 精确恢复与跨标签结果归属已接入并核验。Windows 端多标签、committed 快照、C ABI Compile/Run/Cancel、artifact 复用、Output 先行测试区、外部 checker、原生设置、会话恢复及 Companion 收件箱/回环监听已接入并通过 `core-adapter-tests`、`session-tests`、`companion-tests`、`committed-text-tests` 与真机 Debug 启动；交互式窗口功能实测与 IME 闭环待执行 |
 | M5 高级服务 | 未完成 | 外部 checker 已接入 Core／C ABI／CLI、macOS 与 Windows 原生配置/诊断面板；LSP、格式化、终端、压力/交互判题和提交适配器尚未完成 |
-| M6 发布 | Windows `v0.1.3` 与 macOS `v0.1.1` 预览 | [Windows x64 预览](releases/v0.1.3.md)包含 MSIX 开发布局、微软框架和校验文件。[macOS arm64 预览](releases/v0.1.1.md)包含应用压缩包、校验文件与 6 张实机截图。正式签名分发与最低系统实机覆盖待完成。 |
+| M6 发布 | Windows `v0.1.4` 与 macOS `v0.1.1` 预览 | [Windows x64 预览](releases/v0.1.4.md)包含 MSIX 开发布局、微软框架和校验文件。[macOS arm64 预览](releases/v0.1.1.md)包含应用压缩包、校验文件与 6 张实机截图。正式签名分发与最低系统实机覆盖待完成。 |
 
 当前可运行的检查：在仓库根目录执行 `cmake --preset dev`、`cmake --build --preset dev` 和 `ctest --preset dev`；在 Windows PowerShell 7 执行 `pwsh -File ./tools/windows/verify.ps1 -Configuration Debug -Platform x64 -Deploy -Launch` 或 `-Configuration Release`。这些覆盖当前领域、真实进程与判题服务、并发生命周期、C ABI 及宿主构建与部署，不证明完整交互式 UI／IME／性能验收完成。准确请求格式见 [当前 Core API](core-api.md)。
 
 macOS 执行主机：macOS 27.0.1 arm64，Xcode 27.2，Swift 6.4.2，Apple Clang 21，CMake 4.4.3，Homebrew GCC 15.2.0_1（`/opt/homebrew/bin/g++-15`）。Windows 执行主机：Windows 10 22H2 专业工作站版（19045 / SKU 161 x64），PowerShell 7.7.0，VS 2026 Build Tools（18.6.3 / v145 / MSVC `19.51.36246.0` / Windows SDK `10.0.26100.0`），已在补齐 WinUI C++ 工具组件后完整通过 Debug 部署启动与 Release 构建；因命令运行环境位于隔离桌面 `WinSta0\exebox-*`，无法跨桌面截取 `WinSta0\Default` 交互窗口截图，交互界面、中文 IME 与高 DPI 验收仍需在交互桌面手动完成。
 
 ## 本轮可复核证据
+
+- **v0.1.4 Windows x64 预览**。Release 验证通过 Core 17/17、Windows 宿主测试和 WinUI 3 构建。解压后已核对清单、程序、安装脚本、工具链默认配置及三项微软框架签名。双端正则文件名建议、默认编译器设置及 macOS 界面测试状态见[发布说明](releases/v0.1.4.md)。
 
 - **双平台「默认编译器」配置与 G++ 出厂默认值（Windows 实机通过，macOS 待 GitHub Actions `macOS 原生验证`）**：
   - **Windows（WinUI 3）**：将 [runner-settings.json](../apps/windows/CPEditorNativeWindows/runner-settings.json) 中的 `cpp` 与 `plain` 默认工具链设为 G++（`cpp-gcc-windows`，并置于可选列表首位）；在 `WorkspaceUiPreferences` 新增 `default_toolchains` 持久化映射（`RecoveryModel::prepare` / `workspace_preferences` 与 `SessionTests` 往返及越界校验），在 Settings 的 `Toolchains` 分组顶部新增 `Default C++ compiler` 下拉框，并将新建文档、恢复兜底、切换语言与 Companion 导入统一接入 `DefaultToolchainForLanguage()`。

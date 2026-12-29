@@ -1064,3 +1064,10 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 
 - Windows 重新生成过期 SDK 响应文件后，WinUIEditor 与 Release x64 应用均构建成功，应用项目 0 警告、0 错误。macOS 首轮原生工作流的文件名规则和设置恢复测试通过，另有 Companion 导入及恢复刷新断言失败，以及上一版已出现的编译面板对比度断言失败。
 - 快照此前读取收件箱的可观察预览，使翻页、导入和启动刷新都能额外触发会话保存。改用导入时写入文档的题名，显示和保存框仍可查询收件箱。补充从真实 Companion 导入到建议文件名的集成断言。已通过差异检查，推送后由 macOS 原生工作流复测。
+
+## 2026-12-29T14:04:46.5193917+08:00 准备 v0.1.4 Windows x64 预览发布
+
+- 沿用最近两版的 Windows x64 预览分发方式。将 CMake 和 macOS 短版本同步为 0.1.4，macOS 构建号为 5，Windows 包版本为 0.1.4.0。更新下载入口、实施状态与发布说明，列出正则建议名、默认 G++、软制表符退格和 macOS 状态样式调整。
+- Windows 10 22H2 x64、PowerShell 7.7：执行 tools/windows/verify.ps1 -Configuration Release -Platform x64 通过，Core 17/17、宿主桥接、会话、Companion 和 WinUI 3 均通过，主项目 0 警告 0 错误。
+- 使用 package-preview.ps1 打包并独立解压校验。ZIP 共 35,971,169 字节、57 个文件，SHA-256 为 f9cf1b451100ca0aaf9f3d9d88c5061ccf15b1f4669dce73455accd66dffc589。已核对架构、版本、EXE、安装脚本、说明、MSVC 默认配置与 3 个依赖包签名。此次未在本机安装或启动。
+- macOS 源码随标签收录。此前 22cc440 的原生验证通过文件名、恢复和 Companion 用例，仍有编译错误面板对比度测试失败。本版仅附 Windows 二进制包及校验文件。
