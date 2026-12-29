@@ -12,7 +12,7 @@ name: macOS 原生验证
       - contracts/**
       - core/**
       - apps/macos/**
-      - docs/branding/cpeditor-native-swiftui-badged.png
+      - docs/branding/runquill-macos.png
       - script/**
       - tests/**
       - resources/**
@@ -58,7 +58,8 @@ jobs:
         if: '!cancelled()'
         run: |
           CPN_CORE_PREBUILT=1 ./script/build_and_run.sh --build-only 2>&1 | tee out/macos/app-build.log
-          app=out/macos/CPEditorNative.app
+          app_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' apps/macos/AppMetadata.plist)"
+          app="out/macos/$app_name.app"
           icon_file="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$app/Contents/Info.plist")"
           iconset="$RUNNER_TEMP/CPEditorNative.iconset"
           /usr/bin/iconutil -c iconset -o "$iconset" "$app/Contents/Resources/$icon_file"

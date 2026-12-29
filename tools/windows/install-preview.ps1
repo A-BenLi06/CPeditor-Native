@@ -32,4 +32,4 @@ foreach ($dependency in ($dependencies | Sort-Object { $_.GetAttribute('Name') }
 }
 
 Add-AppxPackage -Register $manifestPath
-Write-Host '注册完成。请从开始菜单打开 CP Editor Native，并保留此解压目录。'
+Write-Host '注册完成。请从开始菜单打开 Runquill，并保留此解压目录。'

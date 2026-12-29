@@ -1,4 +1,6 @@
-# CPEditor-Native
+<img src="docs/branding/runquill.png" width="88" alt="Runquill 羽笔图标">
+
+# Runquill
 
 [![Release v0.1.4](https://img.shields.io/badge/release-v0.1.4%20Pre--release-blue)](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.4)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
@@ -6,6 +8,8 @@
 [![Windows CI](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml/badge.svg)](https://github.com/A-BenLi06/CPeditor-Native/actions/workflows/windows.yml)
 
 **面向算法竞赛的原生桌面编辑器：** Windows 采用 **WinUI 3 + C++/WinRT**，macOS 采用 **SwiftUI + AppKit**，两端共享**不依赖 Qt 的 C++20 竞赛引擎（Core）**，通过版本化稳定 C ABI 协调编译、运行、判题、会话恢复与 Competitive Companion 导入。
+
+Runquill 是独立开发的算法竞赛编辑器，旧名为 CPEditor-Native。下方已发布的预览包和历史截图使用旧名称与图标。
 
 > **当前下载**：Windows x64 使用 [v0.1.4 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.4) 与 [Windows 安装说明](docs/releases/v0.1.4.md#下载与安装)。macOS Apple Silicon（arm64）使用 [v0.1.1 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)。
 

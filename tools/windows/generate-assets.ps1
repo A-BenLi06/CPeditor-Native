@@ -8,7 +8,7 @@ if (-not $IsWindows) { throw '请在 Windows 主机生成应用图标资源。' 
 
 Add-Type -AssemblyName System.Drawing.Common
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$sourcePath = Join-Path $repository 'docs/branding/cpeditor-native-winui3-badged.png'
+$sourcePath = Join-Path $repository 'docs/branding/runquill.png'
 $assetRoot = Join-Path $repository 'apps/windows/CPEditorNativeWindows/Assets'
 $assets = @(
     @{ stem = 'StoreLogo'; width = 50; height = 50; scale = 1.0 }

@@ -18,7 +18,9 @@ if (!$report.automatedPassed -or $report.configuration -ne 'Release' -or $report
 [xml]$projectManifest = Get-Content -LiteralPath (Join-Path $project 'Package.appxmanifest') -Raw
 $packageVersion = [version]$projectManifest.Package.Identity.Version
 $tag = "v$($packageVersion.ToString(3))"
-$name = "CPEditor-Native-$tag-windows-x64.zip"
+[xml]$strings = Get-Content -LiteralPath (Join-Path $project 'Strings/en-US/Resources.resw') -Raw
+$productName = $strings.SelectSingleNode("/root/data[@name='PackageDisplayName']/value").InnerText
+$name = "$productName-$tag-windows-x64.zip"
 $output = Join-Path $repository "out/releases/$tag"
 $staging = Join-Path $output "staging-$([guid]::NewGuid().ToString('N'))"
 $layout = Join-Path $staging 'App'
