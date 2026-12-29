@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#include "FilenameRule.h"
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.Peers.h>
 #include <algorithm>
@@ -318,6 +319,52 @@ void MainWindow::ShowSettingsPage(SettingsPage page) {
         }
     });
     editor_panel.Children().Append(settings_row(label(L"SettingsTabWidth"), {}, L"\xE8FD", tab_width_picker));
+
+    StackPanel naming;
+    naming.Spacing(8);
+    naming.Children().Append(settings_text(label(L"FilenameRuleTitle"), L"BodyStrongTextBlockStyle"));
+    naming.Children().Append(settings_text(label(L"FilenameRuleHelp"), L"SettingsDescriptionStyle"));
+    TextBox pattern, format;
+    pattern.Header(box_value(label(L"FilenamePattern")));
+    pattern.Text(to_hstring(ui_preferences_.filename_pattern));
+    format.Header(box_value(label(L"FilenameFormat")));
+    format.Text(to_hstring(ui_preferences_.filename_format));
+    naming.Children().Append(pattern);
+    naming.Children().Append(format);
+    Button apply_rule;
+    apply_rule.Content(box_value(label(L"FilenameApply")));
+    auto const feedback = settings_text({}, L"SettingsDescriptionStyle");
+    auto const clear_feedback = [feedback](auto const&, auto const&) { feedback.Text(L""); };
+    pattern.TextChanged(clear_feedback);
+    format.TextChanged(clear_feedback);
+    apply_rule.Click([weak, pattern, format, feedback](auto const&, auto const&) {
+        auto self = weak.get();
+        if (!self || !self->SettingsEditable()) return;
+        auto next = self->ui_preferences_;
+        next.filename_pattern = to_string(pattern.Text());
+        if (next.filename_pattern.empty()) {
+            next.filename_format = cpn::windows::WorkspaceUiPreferences{}.filename_format;
+            format.Text(to_hstring(next.filename_format));
+        } else {
+            if (!cpn::windows::FilenameRule{pattern.Text(), format.Text()}.valid()) {
+                feedback.Text(self->strings_.get(L"FilenameInvalid"));
+                return;
+            }
+            next.filename_format = to_string(format.Text());
+        }
+        auto const prefs = cpn::windows::RecoveryModel::workspace_preferences(self->runner_configuration_.toolchains,
+            next, self->recovery_configuration_.workspace_namespace);
+        if (prefs.object_json.size() > cpn::SessionBounds{}.max_preferences_bytes) {
+            feedback.Text(self->strings_.get(L"FilenameTooLong"));
+            return;
+        }
+        self->ui_preferences_ = std::move(next);
+        self->ScheduleRecoverySave();
+        feedback.Text(self->strings_.get(L"FilenameApplied"));
+    });
+    naming.Children().Append(apply_rule);
+    naming.Children().Append(feedback);
+    editor_panel.Children().Append(make_settings_card(naming));
 
     StackPanel tc_panel;
     tc_panel.Spacing(8);
@@ -760,9 +807,9 @@ void MainWindow::ShowSettingsPage(SettingsPage page) {
         return_to_workspace();
     });
 
-    std::array const text_fields{tc_build_exe, tc_build_args, tc_run_exe, tc_run_args, tc_json_box,
+    std::array const text_fields{pattern, format, tc_build_exe, tc_build_args, tc_run_exe, tc_run_args, tc_json_box,
         chk_exe, chk_args, chk_accept, chk_wa, chk_json_box};
-    std::array<Control, 14> const editable_controls{theme_picker, tab_width_picker, wrap_switch, assist_switch,
+    std::array<Control, 15> const editable_controls{apply_rule, theme_picker, tab_width_picker, wrap_switch, assist_switch,
         default_tc_picker, tc_build_timeout, tc_run_timeout, tc_inherit_env, rescan_btn, tc_apply_btn,
         chk_enable_switch, chk_timeout, chk_inherit, chk_apply_btn};
     refresh_settings_ = [this, read_only, recovery_path_box, theme_picker, wrap_switch, assist_switch,

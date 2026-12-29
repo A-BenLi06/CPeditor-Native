@@ -319,3 +319,12 @@
 "settings_judging" = "Judging";
 
 "gnu_cpp_required" = "GNU G++ is required for the default C++ toolchain. Install GCC (for example: brew install gcc), then reopen the app. Apple’s /usr/bin/g++ is Clang and cannot be used as GNU G++.";
+
+"filename_title" = "Suggested filename";
+"filename_help" = "Match the problem title or document name on first save and Save As. For A. Sum, use ^([A-Z]) with $1 to suggest A plus the file extension. Use $0 for the match, $1–$9 for groups, and $$ for a dollar sign. Clear the pattern to disable.";
+"filename_pattern" = "Regular expression";
+"filename_format" = "Filename template";
+"filename_apply" = "Apply rule";
+"filename_invalid" = "Check the expression and template. Reference only existing groups.";
+"filename_toolong" = "The rule exceeds the workspace preference limit.";
+"filename_applied" = "Filename settings saved.";

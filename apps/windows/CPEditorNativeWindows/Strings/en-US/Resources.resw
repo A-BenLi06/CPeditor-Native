@@ -748,4 +748,12 @@ Samples: {2}  |  Import: {3}</value></data>
   <data xml:space="preserve" name="SettingsTabChecker"><value>Checker</value></data>
   <data xml:space="preserve" name="SettingsDefaultToolchainLabel"><value>Default C++ compiler</value></data>
   <data xml:space="preserve" name="SettingsDefaultToolchainDescription"><value>Used for new C++ documents and Competitive Companion imports.</value></data>
+  <data name="FilenameRuleTitle" xml:space="preserve"><value>Suggested filename</value></data>
+  <data name="FilenameRuleHelp" xml:space="preserve"><value>Match the problem title or document name on first save and Save As. For A. Sum, use ^([A-Z]) with $1 to suggest A plus the file extension. Use $0 for the match, $1–$9 for groups, and $$ for a dollar sign. Clear the pattern to disable.</value></data>
+  <data name="FilenamePattern" xml:space="preserve"><value>Regular expression</value></data>
+  <data name="FilenameFormat" xml:space="preserve"><value>Filename template</value></data>
+  <data name="FilenameApply" xml:space="preserve"><value>Apply rule</value></data>
+  <data name="FilenameInvalid" xml:space="preserve"><value>Check the expression and template. Reference only existing groups.</value></data>
+  <data name="FilenameTooLong" xml:space="preserve"><value>The rule exceeds the workspace preference limit.</value></data>
+  <data name="FilenameApplied" xml:space="preserve"><value>Filename settings saved.</value></data>
 </root>

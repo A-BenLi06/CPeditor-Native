@@ -98,6 +98,8 @@ struct SettingsView: View {
                 Toggle(L10n.string("show_minimap"), isOn: $workspace.showMinimap)
             }
             .disabled(!workspace.canChangeEditorSettings)
+            FilenameRuleSettings(workspace: workspace)
+                .disabled(!workspace.canChangeEditorSettings)
         }
         .formStyle(.grouped)
     }
@@ -172,5 +174,37 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .disabled(!workspace.canConfigureRunner)
+    }
+}
+
+private struct FilenameRuleSettings: View {
+    let workspace: Workspace
+    @State private var draft = FilenameRule()
+    @State private var feedback = ""
+
+    var body: some View {
+        Section(L10n.string("filename_title")) {
+            TextField(L10n.string("filename_pattern"), text: $draft.pattern)
+            TextField(L10n.string("filename_format"), text: $draft.format)
+            Text(L10n.string("filename_help"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button(L10n.string("filename_apply")) {
+                    if !draft.isValid {
+                        feedback = L10n.string("filename_invalid")
+                    } else if workspace.applyFilenameRule(draft) {
+                        draft = workspace.filenameRule
+                        feedback = L10n.string("filename_applied")
+                    } else {
+                        feedback = L10n.string("filename_toolong")
+                    }
+                }
+                Text(feedback).font(.caption)
+            }
+        }
+        .onChange(of: workspace.filenameRule, initial: true) { draft = workspace.filenameRule }
+        .onChange(of: draft) { feedback = "" }
     }
 }

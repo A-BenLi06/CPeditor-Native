@@ -35,16 +35,18 @@ struct WorkspaceNativePreferences: Codable {
     let profiles: [ToolchainProfile]
     let selectedProfileID: RawIdentifier
     let defaultProfileID: RawIdentifier?
+    let filenameRule: FilenameRule?
     let comparison: ComparisonPolicy
     let newEditor: EditorKind
     let wrapText: Bool
     let showMinimap: Bool
 
     init(profiles: [ToolchainProfile], selectedProfileID: RawIdentifier, defaultProfileID: RawIdentifier? = nil,
-         comparison: ComparisonPolicy, newEditor: EditorKind, wrapText: Bool, showMinimap: Bool) {
+         comparison: ComparisonPolicy, newEditor: EditorKind, wrapText: Bool, showMinimap: Bool, filenameRule: FilenameRule? = nil) {
         self.profiles = profiles
         self.selectedProfileID = selectedProfileID
         self.defaultProfileID = defaultProfileID
+        self.filenameRule = filenameRule
         self.comparison = comparison
         self.newEditor = newEditor
         self.wrapText = wrapText
@@ -55,6 +57,17 @@ struct DocumentNativePreferences: Codable {
     let editor: EditorKind
     let selectionLocation: Int
     let selectionLength: Int
+    var importedProblemTitle: String? = nil
+
+    func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(self)
+        guard data.count > SessionLimits.maximumPreferenceBytes, importedProblemTitle != nil else { return data }
+        var minimal = self
+        minimal.importedProblemTitle = nil
+        return try encoder.encode(minimal)
+    }
 }
 
 struct CheckerNativePreferences: Codable {

@@ -1052,3 +1052,10 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 参照 WinUI 3 的 InlineStatusTextStyle 和 VerdictBrush，标签页、运行摘要、编译输出和样例统一采用 12 点常规彩色文字，去掉状态胶囊。按浅色和深色外观切换颜色，过期状态单独标明。
 - 保留判题汇总优先级和标签页动效。窄标签页的长状态沿用图标或进度指示器，悬停显示文字。
 - macOS 新增状态配色分类测试，启用 GNU C++ 的 18 组 116 项测试通过。build_and_run.sh --verify 重建并启动成功。未在 Windows 运行或逐项对照截图。
+
+## 2026-12-29T13:18:09.0047446+08:00 Windows 与 macOS 的正则文件名建议
+
+- 两端在 Settings → Editor 增加 Suggested filename。首次保存与另存为时，优先用 Companion 题目名，其次用原文件主名或未命名标签标题。使用首次匹配和模板构造建议名，例如正则 ^([A-Z][0-9]*) 配合模板 CF_$1 可把 A2. Sum 转成 CF_A2.cpp。用户可在原生保存框里继续修改。
+- Windows 使用系统 ICU，macOS 使用 NSRegularExpression，支持完整匹配、编号捕获组和字面美元符号。沿用文档或语言扩展名，空规则、未命中、路径字符与不可用名称回退到原建议。应用设置前检查表达式、捕获组与偏好容量。
+- 规则写入工作区原生偏好，导入题名在文档偏好容量允许时随会话恢复，兼容旧会话。两端补充提取、Unicode、保留名、非法规则与恢复测试。
+- Windows 10 22H2 x64、PowerShell 7：Release 的 17 项 Core 测试、桥接、会话与 Companion 测试均通过，单独重编会话测试后再次通过。WinUIEditor 旧响应文件引用了本机 SDK 已替换的 ProfileRetailInfoContract 1.0，备份后由 MSBuild 重新生成，继续应用构建。macOS 由推送触发原生工作流，本机未执行 macOS 测试。

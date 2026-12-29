@@ -181,7 +181,8 @@ struct CompanionPreview: Decodable {
             let base = workspace.persistence.isFrozen
                 ? try workspace.sessionRecord(revision: 0, configuration: recovery.configuration)
                 : try recovery.snapshotForCompanion()
-            let defaults = try workspace.companionDefaults(source: configuration.sourceTemplate, configuration: recovery.configuration)
+            let defaults = try workspace.companionDefaults(source: configuration.sourceTemplate, configuration: recovery.configuration,
+                problemTitle: previewsByImportID[importID]?.name)
             let response = try await coordinator.companionPrepare(context, importID: importID, session: base, defaults: defaults)
             guard response.inboxStatus == .loaded, let receipt = response.receipt, receipt.importID == importID,
                   receipt.inboxID == inboxID else { notice = L10n.string("companion_preserved") + " " + response.detail; return }

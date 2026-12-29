@@ -57,6 +57,7 @@ struct WorkspaceConfiguration: Decodable {
         }
     }
     private var storedNewEditor: EditorKind = .codeEditorView
+    private(set) var filenameRule = FilenameRule()
     private var storedWrapText = false
     private var storedShowMinimap = false
     var newEditor: EditorKind {
@@ -204,12 +205,18 @@ struct WorkspaceConfiguration: Decodable {
         }, onError: onError)
     }
 
+    private func workspacePreferences(profiles: [ToolchainProfile], selected: RawIdentifier,
+                                      rule: FilenameRule) -> WorkspaceNativePreferences {
+        WorkspaceNativePreferences(profiles: profiles, selectedProfileID: selected,
+            defaultProfileID: runner.defaultProfileID, comparison: runner.comparison,
+            newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap,
+            filenameRule: rule.pattern.isEmpty ? nil : rule)
+    }
+
     private func applyToolchain(_ profile: ToolchainProfile) throws {
         guard !isClosing, !isShutDown, !runner.isRunning else { throw RunnerConfigurationBusy() }
         try runner.applyProfile(profile) { profiles, selected in
-            let preferences = WorkspaceNativePreferences(profiles: profiles, selectedProfileID: selected,
-                defaultProfileID: runner.defaultProfileID, comparison: runner.comparison,
-                newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
+            let preferences = workspacePreferences(profiles: profiles, selected: selected, rule: filenameRule)
             guard try JSONEncoder().encode(preferences).count <= SessionLimits.maximumPreferenceBytes else {
                 throw ToolchainPreferenceCapacityError()
             }
@@ -217,8 +224,25 @@ struct WorkspaceConfiguration: Decodable {
         bindToolchainToActiveDocument(profile.id)
     }
 
+    func applyFilenameRule(_ rule: FilenameRule) -> Bool {
+        guard canChangeEditorSettings, rule.isValid else { return false }
+        let preferences = workspacePreferences(profiles: runner.profiles, selected: runner.selectedProfileID, rule: rule)
+        guard let data = try? JSONEncoder().encode(preferences), data.count <= SessionLimits.maximumPreferenceBytes else { return false }
+        filenameRule = rule.pattern.isEmpty ? FilenameRule() : rule
+        return true
+    }
+
+    func suggestedFilename(for session: NativeEditorSession) -> String {
+        let url = session.document.url
+        let fallback = url?.lastPathComponent
+            ?? profiles[RawIdentifier(session.document.languageID)]?.suggestedFileName ?? L10n.string("untitled")
+        let source = companionProblemTitle(for: session) ?? url?.deletingPathExtension().lastPathComponent ?? title(for: session)
+        return filenameRule.suggestion(for: source, fileExtension: (fallback as NSString).pathExtension) ?? fallback
+    }
+
     func companionProblemTitle(for session: NativeEditorSession) -> String? {
-        guard let name = companion.preview(forDocumentID: session.document.id)?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+        let title = companion.preview(forDocumentID: session.document.id)?.name ?? session.importedProblemTitle
+        guard let name = title?.trimmingCharacters(in: .whitespacesAndNewlines),
               !name.isEmpty else { return nil }
         return name
     }
@@ -466,8 +490,7 @@ struct WorkspaceConfiguration: Decodable {
         var selectedReplacement = false
         if destination == nil {
             let panel = NSSavePanel()
-            panel.nameFieldStringValue = session.document.url?.lastPathComponent
-                ?? profiles[RawIdentifier(session.document.languageID)]?.suggestedFileName ?? L10n.string("untitled")
+            panel.nameFieldStringValue = suggestedFilename(for: session)
             if panel.runModal() == .OK { destination = panel.url; selectedReplacement = true }
         }
         guard let destination else { return false }
@@ -638,9 +661,7 @@ struct WorkspaceConfiguration: Decodable {
 
     private func liveSessionRecord(revision: UInt64, configuration recoveryConfig: RecoveryConfiguration) throws -> WorkspaceSessionRecord {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        let native = WorkspaceNativePreferences(profiles: runner.profiles, selectedProfileID: runner.selectedProfileID,
-            defaultProfileID: runner.defaultProfileID, comparison: runner.comparison,
-            newEditor: newEditor, wrapText: wrapText, showMinimap: showMinimap)
+        let native = workspacePreferences(profiles: runner.profiles, selected: runner.selectedProfileID, rule: filenameRule)
         let own = NativePreferences(namespaceID: recoveryConfig.workspaceNamespace, schemaVersion: 1,
             objectJSON: String(decoding: try encoder.encode(native), as: UTF8.self))
         let included = sessions
@@ -648,9 +669,10 @@ struct WorkspaceConfiguration: Decodable {
             if let failure = session.captureFailure { throw failure }
             if let immutable = try session.immutableRecordForPersistence() { return immutable }
             let range = session.committedSelection
-            let preferences = DocumentNativePreferences(editor: session.document.editorKind, selectionLocation: range.location, selectionLength: range.length)
+            let preferences = DocumentNativePreferences(editor: session.document.editorKind, selectionLocation: range.location, selectionLength: range.length,
+                importedProblemTitle: companionProblemTitle(for: session))
             let own = NativePreferences(namespaceID: recoveryConfig.documentNamespace, schemaVersion: 1,
-                objectJSON: String(decoding: try encoder.encode(preferences), as: UTF8.self))
+                objectJSON: String(decoding: try preferences.encoded(), as: UTF8.self))
             let hasOpaqueOwn = session.preservedPreferences.contains { $0.namespaceID.utf8.elementsEqual(recoveryConfig.documentNamespace.utf8) }
             let canAddOwn = session.preservedPreferences.count < recoveryConfig.maxPreferencesPerOwner
             return SessionDocumentRecord(snapshot: session.document.snapshot(), originalPath: session.document.url?.path,
@@ -718,6 +740,7 @@ struct WorkspaceConfiguration: Decodable {
                        recoveredToolchains?.repaired == true ? L10n.string("recovered_invalid_toolchains") : nil].compactMap { $0 }
         preferenceNotice = notices.isEmpty ? nil : notices.joined(separator: " ")
         runner.restoreChecker(checker, enabled: checkerPrefs?.enabled ?? false, opaque: opaqueChecker)
+        filenameRule = native?.filenameRule ?? FilenameRule()
         if let native, let recoveredToolchains {
             runner.profiles = recoveredToolchains.profiles
             runner.defaultProfileID = recoveredToolchains.defaultProfileID
@@ -752,6 +775,7 @@ struct WorkspaceConfiguration: Decodable {
             url: record.originalPath.map { URL(fileURLWithPath: $0) }, editorKind: prefs?.editor ?? config.defaultEditor,
             languageID: profile.id, saved: false, revision: record.revision, savePoint: record.savePoint)
         let session = try sessionFactory(document, profile)
+        session.importedProblemTitle = prefs?.importedProblemTitle
         do { try session.validateRestoredBuffer(); try session.restoreSelection(range) }
         catch { session.dispose(); throw error }
         try session.initializePersistentFields(tests: record.tests, profileID: record.toolchainProfileID,
@@ -760,11 +784,11 @@ struct WorkspaceConfiguration: Decodable {
         return session
     }
 
-    func companionDefaults(source: String, configuration: RecoveryConfiguration) throws -> CompanionDefaults {
+    func companionDefaults(source: String, configuration: RecoveryConfiguration, problemTitle: String? = nil) throws -> CompanionDefaults {
         guard let profile = runner.defaultProfile ?? runner.selectedProfile else { throw WireError.invalidProfile }
-        let preferences = DocumentNativePreferences(editor: newEditor, selectionLocation: 0, selectionLength: 0)
+        let preferences = DocumentNativePreferences(editor: newEditor, selectionLocation: 0, selectionLength: 0, importedProblemTitle: problemTitle)
         let own = NativePreferences(namespaceID: configuration.documentNamespace, schemaVersion: 1,
-            objectJSON: String(decoding: try JSONEncoder().encode(preferences), as: UTF8.self))
+            objectJSON: String(decoding: try preferences.encoded(), as: UTF8.self))
         return CompanionDefaults(sourceText: source, languageID: profile.languageID, toolchainProfileID: profile.id, documentPreferences: [own])
     }
 

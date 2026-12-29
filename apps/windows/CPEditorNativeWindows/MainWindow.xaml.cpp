@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "AppIcon.h"
 #include "MainWindow.xaml.h"
+#include "FilenameRule.h"
 #include "SnapshotJson.h"
 #include "TestTextChange.h"
 #include "cpn/batch.hpp"
@@ -773,6 +774,7 @@ void MainWindow::AddRestoredDocument(cpn::SessionDocument record, cpn::windows::
     document->run_capability = cpn::windows::CompanionModel::run_capability(record);
     try {
         if (auto prov = cpn::read_companion_document_provenance(record)) {
+            document->companion_title = prefs.companion_title;
             for (auto const& item : companion_page_.items) {
                 if (item.import_id == prov->identity.import_id) {
                     document->companion_title = item.candidate.name;
@@ -1699,6 +1701,7 @@ std::optional<cpn::WorkspaceSession> MainWindow::CaptureWorkspace() {
     for (auto const& document : documents_) {
         if (document->test_text_tracking_failed) throw hresult_error{E_FAIL, strings_.get(L"TestTextTrackingFailed")};
         cpn::SessionDocument record; auto prefs = document->restore_preferences;
+        prefs.companion_title = document->companion_title;
         if (document->adapter) {
             if (!document->adapter->tracking_available()) throw hresult_error{E_FAIL, strings_.get(L"SnapshotTrackingFailed")};
             if (!document->adapter->committed_available()) return {};
@@ -2024,8 +2027,16 @@ IAsyncOperation<bool> MainWindow::SaveDocumentAsync(std::shared_ptr<Document> do
     auto path = document->path;
     if (save_as || path.empty()) {
         auto const& profile = configuration_.by_id(document->profile);
-        auto selected = PickSavePath(strings_.get(profile.label_resource),
-            path.empty() ? std::filesystem::path{std::wstring{strings_.get(UiStrings::untitled)} + profile.default_extension} : path.filename(), profile.default_extension);
+        auto suggestion = path.empty() ? std::wstring{strings_.get(UiStrings::untitled)} + profile.default_extension
+                                       : path.filename().wstring();
+        if (!ui_preferences_.filename_pattern.empty()) {
+            cpn::windows::FilenameRule rule{to_hstring(ui_preferences_.filename_pattern), to_hstring(ui_preferences_.filename_format)};
+            auto const title = document->companion_title ? std::wstring{to_hstring(*document->companion_title)}
+                : path.empty() ? ComputeTabTitle(document) : path.stem().wstring();
+            auto const extension = path.has_extension() ? path.extension().wstring() : profile.default_extension;
+            if (auto name = rule.suggest(title, extension)) suggestion = std::move(*name);
+        }
+        auto selected = PickSavePath(strings_.get(profile.label_resource), suggestion, profile.default_extension);
         if (!selected) co_return false; path = std::move(*selected);
     }
     path = cpn::windows::SourceStore::resolve(path);

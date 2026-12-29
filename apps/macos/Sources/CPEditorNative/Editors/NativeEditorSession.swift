@@ -8,6 +8,7 @@ import NativeCoreBridge
 /// 每个文档一个实例，标签切换只移动其容器，不重建原生 buffer。
 @MainActor @Observable final class NativeEditorSession: NSObject, @preconcurrency STTextViewDelegate {
     let document: SourceDocument
+    var importedProblemTitle: String?
     let container = EditorContainer()
     private(set) var isComposing = false
     private(set) var captureFailure: DocumentError?

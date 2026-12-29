@@ -130,7 +130,13 @@ PreparedRecovery RecoveryModel::prepare(cpn::WorkspaceSession session, RecoveryC
     PreparedRecovery result;
     result.workspace_opaque = known_future(session.editor_preferences, config.workspace_namespace);
     if (auto prefs = take_known(session.editor_preferences, config.workspace_namespace)) {
-        fields(*prefs, {"toolchains", "theme", "word_wrap", "auto_pair", "tab_width", "checker", "default_toolchains"});
+        fields(*prefs, {"toolchains", "theme", "word_wrap", "auto_pair", "tab_width", "checker", "default_toolchains", "filename_rule"});
+        if (prefs->contains("filename_rule")) {
+            auto const& rule = prefs->at("filename_rule");
+            fields(rule, {"pattern", "format"});
+            result.ui_preferences.filename_pattern = text(rule.at("pattern"));
+            result.ui_preferences.filename_format = text(rule.at("format"));
+        }
         if (!prefs->at("toolchains").is_array() || prefs->at("toolchains").empty()) throw std::invalid_argument("Restored toolchain catalog is empty.");
         std::vector<ToolchainChoice> choices; std::set<std::string> ids;
         for (auto const& entry : prefs->at("toolchains")) {
@@ -196,7 +202,8 @@ PreparedRecovery RecoveryModel::prepare(cpn::WorkspaceSession session, RecoveryC
         DocumentPreferences preference; preference.comparison = defaults.default_comparison;
         preference.opaque = known_future(document.editor_preferences, config.document_namespace);
         if (auto own = take_known(document.editor_preferences, config.document_namespace)) {
-            fields(*own, {"caret_byte", "anchor_byte", "utf8_bom", "comparison", "test_revision"});
+            fields(*own, {"caret_byte", "anchor_byte", "utf8_bom", "comparison", "test_revision", "companion_title"});
+            if (own->contains("companion_title")) preference.companion_title = text(own->at("companion_title"));
             preference.caret_byte = static_cast<std::int64_t>(integer(own->at("caret_byte"), INT64_MAX));
             preference.anchor_byte = static_cast<std::int64_t>(integer(own->at("anchor_byte"), INT64_MAX));
             preference.utf8_bom = own->at("utf8_bom").get<bool>();
@@ -211,8 +218,13 @@ PreparedRecovery RecoveryModel::prepare(cpn::WorkspaceSession session, RecoveryC
     result.session = std::move(session); return result;
 }
 cpn::NativeEditorPreferences RecoveryModel::document_preferences(DocumentPreferences const& value, std::string const& ns) {
-    return {ns, 1, Json{{"caret_byte", value.caret_byte}, {"anchor_byte", value.anchor_byte}, {"utf8_bom", value.utf8_bom},
-        {"comparison", value.comparison}, {"test_revision", value.test_revision}}.dump()};
+    Json payload{{"caret_byte", value.caret_byte}, {"anchor_byte", value.anchor_byte}, {"utf8_bom", value.utf8_bom},
+        {"comparison", value.comparison}, {"test_revision", value.test_revision}};
+    if (value.companion_title && !value.companion_title->empty()) {
+        payload["companion_title"] = *value.companion_title;
+        if (payload.dump().size() > cpn::SessionBounds{}.max_preferences_bytes) payload.erase("companion_title");
+    }
+    return {ns, 1, payload.dump()};
 }
 cpn::NativeEditorPreferences RecoveryModel::workspace_preferences(std::vector<ToolchainChoice> const& choices, std::string const& ns) {
     auto catalog = Json::array();
@@ -232,6 +244,9 @@ cpn::NativeEditorPreferences RecoveryModel::workspace_preferences(
     };
     if (ui.checker) {
         payload["checker"] = Json{{"enabled", ui.checker->enabled}, {"json", ui.checker->json_text}};
+    }
+    if (!ui.filename_pattern.empty()) {
+        payload["filename_rule"] = {{"pattern", ui.filename_pattern}, {"format", ui.filename_format}};
     }
     if (!ui.default_toolchains.empty()) {
         Json tc_map = Json::object();

@@ -369,6 +369,7 @@ IAsyncAction MainWindow::ApplyCompanionAsync(cpn::CompanionInboxItem item) {
     cpn::ImportDocumentDefaults defaults; defaults.source_text = companion_configuration_.source_template;
     defaults.language_id = to_string(hstring{configuration_.default_profile}); defaults.toolchain_profile_id = DefaultToolchainForLanguage(*defaults.language_id);
     cpn::windows::DocumentPreferences prefs; prefs.comparison = runner_configuration_.default_comparison;
+    prefs.companion_title = item.candidate.name;
     defaults.document_preferences.push_back(cpn::windows::RecoveryModel::document_preferences(prefs, recovery_configuration_.document_namespace));
     auto binding = *companion_binding_; auto config = companion_configuration_; auto recovery = recovery_configuration_; auto runner_defaults = runner_configuration_; auto worker = companion_worker_;
     std::vector<std::string> profiles; for (auto const& profile : configuration_.profiles) profiles.push_back(to_string(hstring{profile.id}));

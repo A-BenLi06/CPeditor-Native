@@ -1,4 +1,5 @@
 #include "RecoveryModel.h"
+#include "FilenameRule.h"
 #include "SourceStore.h"
 #include "SaveBaseline.h"
 #include "RevisionPolicy.h"
@@ -106,8 +107,10 @@ void model(RecoveryConfiguration const& config) {
     (void)RecoveryModel::merge_preferences(candidate.editor_preferences, RecoveryModel::workspace_preferences(settings.toolchains, config.workspace_namespace));
     DocumentPreferences prefs; prefs.caret_byte = 4; prefs.anchor_byte = 1; prefs.utf8_bom = true; prefs.comparison = "byte";
     prefs.test_revision = 9007199254740993ULL;
+    prefs.companion_title = "A. Sum";
     (void)RecoveryModel::merge_preferences(candidate.documents[0].editor_preferences, RecoveryModel::document_preferences(prefs, config.document_namespace));
     auto restored = RecoveryModel::prepare(candidate, config, settings, {"cpp"}, "cpp");
+    expect(restored.documents[0].companion_title == prefs.companion_title, "Imported title was lost.");
     expect(restored.documents[0].caret_byte == 4 && restored.documents[0].anchor_byte == 1 && restored.documents[0].utf8_bom &&
         restored.documents[0].test_revision == 9007199254740993ULL && restored.toolchains->at(0).profile == settings.toolchains[0].profile,
         "Native document/configuration identity was lost.");
@@ -159,6 +162,15 @@ void model(RecoveryConfiguration const& config) {
     ui.word_wrap = true;
     ui.auto_pair = false;
     ui.tab_width = 2;
+    ui.filename_pattern = R"(([A-Z]\d+))";
+    ui.filename_format = "CF_$1";
+    FilenameRule rule{LR"(([A-Z]\d+))", L"CF_$1"};
+    expect(rule.suggest(L"比赛 A10. Sum", L".cpp") == L"CF_A10.cpp", "Filename capture failed.");
+    expect(!rule.suggest(L"Sum", L".cpp"), "Unmatched filename must use the fallback.");
+    expect(!FilenameRule{L"(", L"$0"}.valid() && !FilenameRule{L"(.)", L"$2"}.valid(), "Invalid rule accepted.");
+    expect(FilenameRule{L".+", L"$$$0"}.suggest(L"中文", L".py") == L"$中文.py", "Unicode title failed.");
+    expect(!FilenameRule{L".+", L"$0"}.suggest(L"../bad", L".cpp"), "Filename escaped the directory.");
+    expect(!FilenameRule{L".+", L"$0"}.suggest(L"con", L".cpp"), "Reserved name accepted.");
     ui.checker = CheckerSettings{true, R"({"schema_version":1,"command":{"executable":"spj.exe","arguments":["${input}","${actual}","${expected}"]},"accepted_exit_codes":[0],"wrong_answer_exit_codes":[1,2],"inherit_environment":true,"environment":[]})"};
     (void)RecoveryModel::merge_preferences(candidate.editor_preferences, RecoveryModel::workspace_preferences(settings.toolchains, ui, config.workspace_namespace));
     auto roundtrip = RecoveryModel::prepare(candidate, config, settings, {"cpp"}, "cpp");

@@ -33,6 +33,7 @@ struct DocumentPreferences {
     std::string comparison;
     std::uint64_t test_revision{1};
     bool opaque{};
+    std::optional<std::string> companion_title;
 };
 struct WorkspaceUiPreferences {
     std::string theme{"system"};
@@ -40,6 +41,8 @@ struct WorkspaceUiPreferences {
     bool auto_pair{true};
     std::uint32_t tab_width{4};
     std::map<std::string, std::string> default_toolchains;
+    std::string filename_pattern;
+    std::string filename_format{"$1"};
     std::optional<CheckerSettings> checker;
     [[nodiscard]] bool operator==(WorkspaceUiPreferences const&) const noexcept = default;
 };

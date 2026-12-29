@@ -132,6 +132,7 @@
     <ClInclude Include="TestTextChange.h" />
     <ClInclude Include="RunnerConfiguration.h" />
     <ClInclude Include="SessionWorker.h" />
+    <ClInclude Include="FilenameRule.h" />
     <ClInclude Include="RecoveryModel.h" />
     <ClInclude Include="SourceStore.h" />
     <ClInclude Include="CompanionModel.h" />

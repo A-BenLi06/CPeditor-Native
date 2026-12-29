@@ -8,6 +8,18 @@ import NativeEditorModel
 @MainActor @Suite(.serialized) struct SettingsTests {
     private let checkerJSON = #"{"schema_version":1,"command":{"executable":"/usr/bin/true","arguments":[]}}"#
 
+    @Test func filenameSuggestionsUseOneMatchAndRejectUnsafeNames() {
+        let rule = FilenameRule(pattern: #"([A-Z]\d+)"#, format: "CF_$1")
+        #expect(rule.suggestion(for: "比赛 A10. Sum", fileExtension: "cpp") == "CF_A10.cpp")
+        #expect(rule.suggestion(for: "Sum", fileExtension: "cpp") == nil)
+        #expect(!FilenameRule(pattern: "(", format: "$0").isValid)
+        #expect(!FilenameRule(pattern: "(.)", format: "$2").isValid)
+        let full = FilenameRule(pattern: ".+", format: "$0")
+        #expect(full.suggestion(for: "../bad", fileExtension: "cpp") == nil)
+        #expect(full.suggestion(for: "con", fileExtension: "cpp") == nil)
+        #expect(FilenameRule(pattern: ".+", format: "$$$0").suggestion(for: "中文", fileExtension: "py") == "$中文.py")
+    }
+
     @Test func updatingCheckerHonorsExplicitEnableChoice() throws {
         _ = NSApplication.shared
         let workspace = Workspace()
@@ -45,6 +57,10 @@ import NativeEditorModel
         workspace.newEditor = .stTextView
         workspace.wrapText = true
         workspace.showMinimap = true
+        first.importedProblemTitle = "A. Sum"
+        let rule = FilenameRule(pattern: "^([A-Z])", format: "contest_$1")
+        #expect(workspace.applyFilenameRule(rule))
+        #expect(workspace.suggestedFilename(for: first) == "contest_A.cpp")
         workspace.runner.comparison = .strict
         let second = try #require(workspace.createDocument())
         workspace.selectToolchain(firstChoice.id)
@@ -71,6 +87,9 @@ import NativeEditorModel
         #expect(reopened.newEditor == .stTextView)
         #expect(reopened.wrapText)
         #expect(reopened.showMinimap)
+        #expect(reopened.filenameRule == rule)
+        let recovered = try #require(reopened.activeSession)
+        #expect(reopened.suggestedFilename(for: recovered) == "contest_A.cpp")
         #expect(reopened.runner.comparison == .strict)
         await reopened.recovery?.shutdown()
         await reopened.runner.shutdown()
