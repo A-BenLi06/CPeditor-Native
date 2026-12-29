@@ -1059,3 +1059,8 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - Windows 使用系统 ICU，macOS 使用 NSRegularExpression，支持完整匹配、编号捕获组和字面美元符号。沿用文档或语言扩展名，空规则、未命中、路径字符与不可用名称回退到原建议。应用设置前检查表达式、捕获组与偏好容量。
 - 规则写入工作区原生偏好，导入题名在文档偏好容量允许时随会话恢复，兼容旧会话。两端补充提取、Unicode、保留名、非法规则与恢复测试。
 - Windows 10 22H2 x64、PowerShell 7：Release 的 17 项 Core 测试、桥接、会话与 Companion 测试均通过，单独重编会话测试后再次通过。WinUIEditor 旧响应文件引用了本机 SDK 已替换的 ProfileRetailInfoContract 1.0，备份后由 MSBuild 重新生成，继续应用构建。macOS 由推送触发原生工作流，本机未执行 macOS 测试。
+
+## 2026-12-29T13:26:31.6076131+08:00 从文档读取恢复快照中的题名
+
+- Windows 重新生成过期 SDK 响应文件后，WinUIEditor 与 Release x64 应用均构建成功，应用项目 0 警告、0 错误。macOS 首轮原生工作流的文件名规则和设置恢复测试通过，另有 Companion 导入及恢复刷新断言失败，以及上一版已出现的编译面板对比度断言失败。
+- 快照此前读取收件箱的可观察预览，使翻页、导入和启动刷新都能额外触发会话保存。改用导入时写入文档的题名，显示和保存框仍可查询收件箱。补充从真实 Companion 导入到建议文件名的集成断言。已通过差异检查，推送后由 macOS 原生工作流复测。

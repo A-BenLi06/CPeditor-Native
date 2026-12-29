@@ -42,6 +42,9 @@ import NativeCoreBridge
         #expect(workspace.companion.items[0].state == .applied)
         let imported = try #require(workspace.sessions.first { $0.document.id == item.documentID })
         #expect(imported.document.url == nil)
+        #expect(imported.importedProblemTitle == "Sum")
+        #expect(workspace.applyFilenameRule(FilenameRule(pattern: "^([A-Z])", format: "problem_$1")))
+        #expect(workspace.suggestedFilename(for: imported) == "problem_S.cpp")
         #expect(imported.testCases[0].input.data == Data([55, 32, 56, 13, 10, 0]))
         #expect(imported.testCases[0].expected?.data == Data())
         let count = workspace.sessions.count

@@ -670,7 +670,7 @@ struct WorkspaceConfiguration: Decodable {
             if let immutable = try session.immutableRecordForPersistence() { return immutable }
             let range = session.committedSelection
             let preferences = DocumentNativePreferences(editor: session.document.editorKind, selectionLocation: range.location, selectionLength: range.length,
-                importedProblemTitle: companionProblemTitle(for: session))
+                importedProblemTitle: session.importedProblemTitle)
             let own = NativePreferences(namespaceID: recoveryConfig.documentNamespace, schemaVersion: 1,
                 objectJSON: String(decoding: try preferences.encoded(), as: UTF8.self))
             let hasOpaqueOwn = session.preservedPreferences.contains { $0.namespaceID.utf8.elementsEqual(recoveryConfig.documentNamespace.utf8) }
