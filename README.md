@@ -11,7 +11,7 @@
 
 AC++ 是独立开发的算法竞赛编辑器，旧名为 CPEditor-Native。部分历史预览包和截图使用旧名称与图标。
 
-> **当前下载**：Windows x64 使用 [v0.1.5 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.5) 与 [Windows 安装说明](docs/releases/v0.1.5.md#下载与安装)。macOS Apple Silicon（arm64）使用 [v0.1.1 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1)。
+> **当前下载**　[v0.1.5 预览包](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.5) · [Windows x64 与 macOS arm64 安装说明](docs/releases/v0.1.5.md#下载与安装) · [Windows 隐私说明](docs/privacy-windows.md)
 
 ---
 
@@ -50,14 +50,14 @@ AC++ 是独立开发的算法竞赛编辑器，旧名为 CPEditor-Native。部�
 
 ---
 
-## 下载与安装（macOS v0.1.1 Pre-release）
+## 下载与安装（macOS v0.1.5 预览版）
 
-1. 前往 [Releases v0.1.1](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.1) 下载 `CPEditor-Native-v0.1.1-macos-arm64.zip` 与 `SHA256SUMS.txt`。
-2. 校验压缩包完整性并解压：
+1. 从 [v0.1.5 发布页](https://github.com/A-BenLi06/CPeditor-Native/releases/tag/v0.1.5) 下载 `ACpp-v0.1.5-macos-arm64.zip` 和 `SHA256SUMS.txt`。
+2. 核对校验值并解压。仅验证当前平台所需的文件。
 
 ```sh
-shasum -a 256 -c SHA256SUMS.txt
-ditto -x -k CPEditor-Native-v0.1.1-macos-arm64.zip ./CPEditor-Native-v0.1.1
+grep ' ACpp-v0.1.5-macos-arm64.zip$' SHA256SUMS.txt | shasum -a 256 -c -
+ditto -x -k ACpp-v0.1.5-macos-arm64.zip ./ACpp-v0.1.5
 ```
 
 3. 安装真正的 GNU GCC（用于默认 C++ 编译与 `bits/stdc++.h`），然后启动应用：
@@ -77,7 +77,7 @@ brew install gcc
 | 组件 / 平台 | 当前状态 | 说明与已验证证据 |
 | --- | --- | --- |
 | **共享 C++20 Core** | 已可独立构建并测试 | 不依赖 Qt 与 UI 框架；涵盖领域模型、文本比较、POSIX/Win32 子进程、外部 Checker、会话恢复、Companion 收件箱／回环 HTTP 与有界 C ABI 1；Release CTest **17/17** 通过 |
-| **macOS 原生应用** | **v0.1.1 预览可用** | SwiftUI + AppKit 双编辑器适配器；macOS 27.0.1 arm64 Release 测试 **18 套件 114/114** 通过（含 `bits/stdc++.h` 真实 G++ 编译运行与 CE Inspector 非空白像素回归）、严格签名通过、6 场景实机截图核验；macOS 26 / Intel / 系统中文 IME 候选窗待验 |
+| **macOS 原生应用** | **v0.1.5 arm64 预览** | SwiftUI + AppKit 双编辑器适配器。构建和已知测试限制见[发布说明](docs/releases/v0.1.5.md)。macOS 26、Intel 和系统中文输入法候选窗待验。 |
 | **Windows 原生应用** | **v0.1.5 x64 预览可用** | Windows 10 22H2 专业工作站版验证通过 Release x64 构建、Core 17/17 和原生桥接套件。支持按正则生成保存建议名、自定义默认 C++ 编译器和行首整级退格。预览包需要开发人员模式。 |
 
 ```mermaid

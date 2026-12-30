@@ -1101,3 +1101,9 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 双端显示名统一为 AC++，保留包标识和会话位置。用同一透明母版生成 Windows 磁贴、ICO 和 macOS ICNS。版本更新为 0.1.5，macOS 构建号为 6。
 - 下载文件使用 ACpp。macOS CI 在校验图标和临时签名后归档应用与许可，再解压验证签名，便于核对发布附件。
 - Windows 10 22H2、PowerShell 7 已生成 Windows 资源，Release x64 Core 测试 17/17 通过。完整宿主构建和远端 macOS 验证结果将在发布记录中补充。
+
+## 2026-12-31T00:01:52.9522777+08:00 v0.1.5 发布核验及 Microsoft Store 准备
+
+- Windows 10 22H2 Release x64 自动验证通过。核对 22 枚 PNG、ICO 的五档图像与 PRI 中的 AC++ 标题。Windows 预览包补带 Boost 许可。
+- macOS Actions 52785300982 的 Core、ICNS、应用打包及解压后的严格签名校验通过，ZIP 内确认 AC++.app、0.1.5、构建号 6 和可执行权限。Swift 116/117，WorkspaceUXTests.swift:701 既有编译错误视图左侧对比度测试失败，已在发布说明披露。两份 ZIP 统一计算 SHA-256。
+- 新增隐私说明、商店图标、商品页和审核说明草稿。商店打包参数与仓库版本解耦，重建资源映射，测试身份试包 1.1.5.0 通过 MakeAppx 打包、解包和显示名检查，资源项数均为 384。未做全新系统与 WACK 认证。Partner Center 查询时 AC++ 可用，尚未送审。

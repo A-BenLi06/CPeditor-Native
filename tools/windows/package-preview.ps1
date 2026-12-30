@@ -75,6 +75,7 @@ Copy-Item -LiteralPath (Join-Path $repository 'third_party/json/LICENSE.MIT') -D
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install-preview.ps1') -Destination (Join-Path $staging 'Install.ps1')
 Copy-Item -LiteralPath (Join-Path $repository 'LICENSE'), (Join-Path $repository 'THIRD_PARTY_NOTICES.md') -Destination $staging
 Copy-Item -LiteralPath (Join-Path $repository "docs/releases/$tag.md") -Destination (Join-Path $staging 'README.md')
+Copy-Item -Path (Join-Path $repository 'third_party/licenses/*.txt') -Destination $licenses
 $archive = Join-Path $output $name
 $temporaryArchive = "$staging.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($staging, $temporaryArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
