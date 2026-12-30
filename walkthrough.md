@@ -1085,3 +1085,8 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 - 以 ImageGen 的绿色 AC++ 字标初稿为基础，手绘 SVG 路径，用镂空对勾表达评测通过，将两个加号放入 C 的开口。调整边距和字腔，避免透明边缘杂点。
 - 新增 docs/branding/acpp.svg 和透明 acpp.png。仅交付标志，未替换双端应用资源。
 - Windows 上用 resvg 从矢量源导出 2048 × 1536 PNG，并检查 384 和 48 像素宽预览，确认对勾和两个加号可辨。
+
+## 2026-12-30T23:47:12.0703835+08:00 AC++ 采用 C<< 标志
+
+- 按用户选定的右上方案重绘 docs/branding/acpp.svg，以 C 的开口容纳 C++ 流插入运算符，复用同一个小于号路径，保持笔画、间距和中心线一致。单色 #00865B，去掉对勾和双加号。
+- Windows 上通过 resvg 导出 2048 × 2048 透明 acpp.png，核对尺寸和角落透明度，检查 256、48、32、16 像素预览。仅更新品牌母版，未改动应用打包资源。
