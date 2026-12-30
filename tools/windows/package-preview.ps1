@@ -20,7 +20,8 @@ $packageVersion = [version]$projectManifest.Package.Identity.Version
 $tag = "v$($packageVersion.ToString(3))"
 [xml]$strings = Get-Content -LiteralPath (Join-Path $project 'Strings/en-US/Resources.resw') -Raw
 $productName = $strings.SelectSingleNode("/root/data[@name='PackageDisplayName']/value").InnerText
-$name = "$productName-$tag-windows-x64.zip"
+$fileStem = $productName.Replace('+', 'p')
+$name = "$fileStem-$tag-windows-x64.zip"
 $output = Join-Path $repository "out/releases/$tag"
 $staging = Join-Path $output "staging-$([guid]::NewGuid().ToString('N'))"
 $layout = Join-Path $staging 'App'

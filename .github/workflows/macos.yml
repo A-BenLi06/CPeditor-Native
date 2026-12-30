@@ -12,7 +12,7 @@ name: macOS 原生验证
       - contracts/**
       - core/**
       - apps/macos/**
-      - docs/branding/runquill-macos.png
+      - docs/branding/acpp.png
       - script/**
       - tests/**
       - resources/**
@@ -66,6 +66,18 @@ jobs:
           test -s "$iconset/icon_16x16.png"
           test -s "$iconset/icon_512x512@2x.png"
           codesign --verify --strict "$app"
+          test "$(uname -m)" = arm64
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          preview="$(mktemp -d)"
+          ditto "$app" "$preview/$app_name.app"
+          cp LICENSE THIRD_PARTY_NOTICES.md third_party/json/LICENSE.MIT third_party/licenses/*.txt "$preview/"
+          cp -R apps/macos/Sources/CPEditorNative/Resources/ThirdPartyLicenses "$preview/"
+          archive="out/macos/ACpp-v$version-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc "$preview" "$archive"
+          check="$(mktemp -d)"
+          ditto -x -k "$archive" "$check"
+          codesign --verify --strict "$check/$app_name.app"
+          shasum -a 256 "$archive"
       - name: 保留日志与构建记录
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -73,5 +85,6 @@ jobs:
           name: macos-arm64-${{ github.sha }}
           path: |
             out/macos/*.log
+            out/macos/*-macos-arm64.zip
             out/macos/build-verification.json
             out/core/dev/Testing/Temporary/*.log

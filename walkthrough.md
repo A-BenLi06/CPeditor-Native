@@ -1095,3 +1095,9 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 
 - 根据最新选择替换 C<< 母版。用两个同形的流插入符号笔画和下划线光标呈现代码编辑场景，保留单色绿和透明背景。
 - Windows 上通过 resvg 从 docs/branding/acpp.svg 导出 2048 × 2048 的 acpp.png，检查尺寸、角落透明度和 256、48、32、16 像素预览。未更改双端应用打包资源。
+
+## 2026-12-30T23:52:40.4624642+08:00 AC++ 双端品牌与 v0.1.5 预览构建
+
+- 双端显示名统一为 AC++，保留包标识和会话位置。用同一透明母版生成 Windows 磁贴、ICO 和 macOS ICNS。版本更新为 0.1.5，macOS 构建号为 6。
+- 下载文件使用 ACpp。macOS CI 在校验图标和临时签名后归档应用与许可，再解压验证签名，便于核对发布附件。
+- Windows 10 22H2、PowerShell 7 已生成 Windows 资源，Release x64 Core 测试 17/17 通过。完整宿主构建和远端 macOS 验证结果将在发布记录中补充。
