@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="title">
   <title id="title">AC++</title>
   <g fill="#00865B">
-    <path d="M444 102C402 52 340 24 267 24C135 24 36 123 36 256S135 488 267 488C340 488 402 460 444 410L380 357C350 392 313 406 269 406C186 406 128 342 128 256S186 106 269 106C313 106 350 120 380 155Z"/>
-    <path id="less" d="M236 240L340 172V216L278 256L340 296V340L236 272Z"/>
-    <use href="#less" x="120"/>
+    <path id="less" d="M16 234L166 136V196L76 256L166 316V376L16 278Z"/>
+    <use href="#less" x="166"/>
+    <rect x="360" y="320" width="136" height="48"/>
   </g>
 </svg>

@@ -1090,3 +1090,8 @@ Use case: logo-brand. Produce ONLY a small original framework-identification bad
 
 - 按用户选定的右上方案重绘 docs/branding/acpp.svg，以 C 的开口容纳 C++ 流插入运算符，复用同一个小于号路径，保持笔画、间距和中心线一致。单色 #00865B，去掉对勾和双加号。
 - Windows 上通过 resvg 导出 2048 × 2048 透明 acpp.png，核对尺寸和角落透明度，检查 256、48、32、16 像素预览。仅更新品牌母版，未改动应用打包资源。
+
+## 2026-12-30T23:47:43.0325696+08:00 AC++ 改用左上角的 <<_ 标志
+
+- 根据最新选择替换 C<< 母版。用两个同形的流插入符号笔画和下划线光标呈现代码编辑场景，保留单色绿和透明背景。
+- Windows 上通过 resvg 从 docs/branding/acpp.svg 导出 2048 × 2048 的 acpp.png，检查尺寸、角落透明度和 256、48、32、16 像素预览。未更改双端应用打包资源。
